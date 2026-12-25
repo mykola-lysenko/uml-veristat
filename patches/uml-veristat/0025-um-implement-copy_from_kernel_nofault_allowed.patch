@@ -1,4 +1,4 @@
-From ca32deb40bdb8a615c5b7b32f1a8b32a852f17b6 Mon Sep 17 00:00:00 2001
+From 2f8a4f7c2e525b44e91cbe07c19a2dc05b760b90 Mon Sep 17 00:00:00 2001
 From: Mykola Lysenko <mykolal@meta.com>
 Date: Sat, 1 Aug 2026 11:44:21 -0700
 Subject: [PATCH] um: implement copy_from_kernel_nofault_allowed
@@ -38,7 +38,7 @@ Signed-off-by: Mykola Lysenko <mykolal@meta.com>
  create mode 100644 arch/um/kernel/maccess.c
 
 diff --git a/arch/um/kernel/Makefile b/arch/um/kernel/Makefile
-index 6ae80e402..6d1e3507c 100644
+index 99c6835e5..2011d7fd7 100644
 --- a/arch/um/kernel/Makefile
 +++ b/arch/um/kernel/Makefile
 @@ -14,7 +14,7 @@ CPPFLAGS_vmlinux.lds := -DSTART=$(LDS_START)		\
@@ -48,7 +48,7 @@ index 6ae80e402..6d1e3507c 100644
 -obj-y = config.o exec.o exitcode.o irq.o ksyms.o mem.o \
 +obj-y = config.o exec.o exitcode.o irq.o ksyms.o maccess.o mem.o \
  	physmem.o process.o ptrace.o reboot.o sigio.o \
- 	signal.o sysrq.o time.o tlb.o trap.o \
+ 	signal.o sysrq.o time.o trap.o \
  	um_arch.o umid.o kmsg_dump.o capflags.o skas/
 diff --git a/arch/um/kernel/maccess.c b/arch/um/kernel/maccess.c
 new file mode 100644

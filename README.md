@@ -8,20 +8,17 @@ It allows you to test BPF programs against that upstream verifier without needin
 
 The [project status and roadmap](docs/project-status.md) records the kernel
 pin, validation evidence, supported capabilities, and next work.
-The runtime baseline on Linux 7.3-rc2 is **629 OK / 58 FAIL / 80 SKIP /
-0 NORESULT**, measured with LLVM 23.1.0. Six tests gain real passing
-coverage and no passes are lost. See the
-[baseline report](reports/selftests-baseline/2026-09-07-1b7415bf7-llvm23-gate.md)
-and [LLVM comparison](reports/llvm-update/2026-09-07.md).
-The denylist and `timer_mim` flake policy are unchanged.
+The December kernel pin [`204d9a620`](bpf-next-commit) reports Linux
+7.4.0 and includes changes from the 7.5 merge window. The
+[runtime baseline](reports/selftests-baseline/2026-12-25-204d9a620-gate.md)
+records **761 OK / 65 FAIL / 73 SKIP / 0 NORESULT**. The
+[kernel comparison](reports/bpf-next-2026-12-25.md) explains changes in
+coverage, the remaining failures and the updated patch stack.
 
-Normal builds use [LLVM 23.1.8](llvm-release). The
-[December compiler comparison](reports/llvm-update/2026-12-25.md) covers
-the upgrade from 23.1.0 with the same kernel and 31 patches.
-The [December pahole update](reports/pahole-update/2026-12-24.md)
-pins [upstream `23e59e8f`](pahole-commit) (v1.32). All four tracing argument tests pass,
-including the 128-bit case. All 5,046 standalone verifier verdicts
-match the September build.
+Normal builds use [LLVM 23.1.8](llvm-release) and
+[upstream pahole `23e59e8f`](pahole-commit). Both were validated separately
+on the September kernel. See the [compiler](reports/llvm-update/2026-12-25.md)
+and [pahole](reports/pahole-update/2026-12-24.md) comparisons.
 
 ## How it works
 
@@ -129,13 +126,13 @@ up, and exposes the BPF selftest modules from the selftests output directory so
 
 ## Kernel Patches
 
-`build.sh` applies 31 patches in the following order.
+`build.sh` applies 30 patches in the following order.
 
 | Folder | Patches | Purpose |
 |--------|---------|---------|
-| [`patches/uml-veristat/`](patches/uml-veristat/) | 11 | UML kernel, JIT, perf, tracing, irq_work, and nofault support |
-| [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 15 | Runtime support, libbpf compatibility, cpumask and [timer selftests](reports/timer-investigation/2026-12-24.md) |
-| [`patches/test-coverage/`](patches/test-coverage/) | 5 | Program-iterator coverage, build dependency fixes, and optional gcov instrumentation |
+| [`patches/uml-veristat/`](patches/uml-veristat/) | 10 | UML kernel, JIT, tracing, irq_work, and nofault support |
+| [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 17 | Runtime support, libbpf compatibility, cpumask, arena and timer selftests |
+| [`patches/test-coverage/`](patches/test-coverage/) | 3 | Program-iterator coverage, build dependency fixes, and optional gcov instrumentation |
 
 All three folders participate in normal builds. The gcov markers only enable
 instrumentation when `CONFIG_GCOV_KERNEL` is set (`UML_GCOV_BUILD=1`).
@@ -256,30 +253,26 @@ cd uml-veristat
 python3 scripts/check_arena_expectations.py
 ```
 
-That check covers the 11 top-level arena-family objects and asserts that none
-fail at file-processing time. The current expected arena result is 66 processed
-programs: 63 success rows and 3 expected verifier-failure rows.
+The focused check requires all 11 arena objects to open and process.
+It checks all 81 program verdicts, including the names of the 11
+expected rejections in `verifier_arena.bpf.o`.
 
-The top-level CI expectation check uses exact failure-bucket checks plus
-minimum aggregate thresholds from `corpus_manifest.json`. It intentionally does
-not pin every top-level count exactly. CI uses the committed kernel pin;
-refresh the manifest and runtime baseline when deliberately advancing it. The focused arena expectation check remains exact.
+The top-level check uses exact file error lists and errno values,
+plus limits on aggregate counts. The December build measured the
+following results. The [kernel comparison](reports/bpf-next-2026-12-25.md)
+documents the changes since September.
 
-Reference output from the `e4287bf34` `bpf-next` snapshot (`919` `.bpf.o`
-files) was:
-
-| Metric | Value |
-|--------|-------|
-| Standalone input files | `902` |
-| Excluded expected-negative tests | `5` |
-| Excluded fixture-only objects | `12` |
-| Processed files | `901` |
-| Skipped files | `1` |
-| Processed programs | `4514` |
-| Successful CSV rows | `2413` |
-| Failing CSV rows | `2101` |
-| Remaining failed-to-process files | `6` |
-| Remaining failed-to-open files | `1` |
+| Metric | Count |
+| --- | ---: |
+| Top-level objects | 1,173 |
+| Expected-negative files | 7 |
+| Link and subskeleton fixtures | 14 |
+| Standalone inputs | 1,152 |
+| Open failures | 3 |
+| Processing failures | 6 |
+| Program verdicts | 8,099 |
+| Accepted | 5,672 |
+| Rejected | 2,427 |
 
 ### Clean Upstream Baseline
 
@@ -321,55 +314,8 @@ substantially improves effective coverage by:
   `bpf_testmod`/module-BTF-dependent objects, struct_ops-heavy cases, and more
   stable diagnostic runs
 
-Excluded expected-negative tests:
-
-- `bad_struct_ops.bpf.o`
-- `struct_ops_autocreate.bpf.o`
-- `test_pinning_invalid.bpf.o`
-- `uptr_map_failure.bpf.o`
-- `wakeup_source_fail.bpf.o`
-
-Excluded fixture-only objects:
-
-- `linked_funcs1.bpf.o`
-- `linked_funcs2.bpf.o`
-- `linked_maps1.bpf.o`
-- `linked_maps2.bpf.o`
-- `linked_vars1.bpf.o`
-- `linked_vars2.bpf.o`
-- `test_subskeleton.bpf.o`
-- `test_subskeleton_lib.bpf.o`
-- `test_subskeleton_lib2.bpf.o`
-- `tracing_multi_attach.bpf.o`
-- `tracing_multi_attach_module.bpf.o`
-- `tracing_multi_intersect_attach.bpf.o`
-
-Historical standalone file-level items from that comparison (current policy
-is in `corpus_manifest.json`):
-
-- `bpf_smc.bpf.o` (`-3`): SMC struct_ops and fentry targets are absent from
-  the current UML kernel BTF.
-- `struct_ops_module.bpf.o` (`-95`): the raw object contains intentionally
-  incompatible struct_ops state that the selftest harness disables or mutates
-  before load.
-- `tcp_ca_kfunc.bpf.o` (`-22`): TCP congestion-control kfunc BTF, for example
-  `bbr_cwnd_event_tx_start`, is absent from the current UML kernel/module BTF.
-- `test_map_in_map.bpf.o` (`-22`): the legacy object relies on the harness
-  calling `bpf_map__set_inner_map_fd()` before load.
-- `test_select_reuseport_kern.bpf.o` (`-22`): the selftest relies on a
-  harness-created reuseport array and `bpf_map__reuse_fd()` before load.
-- `test_wakeup_source.bpf.o` (`-22`): `bpf_wakeup_sources_get_head` is absent
-  from the current UML kernel BTF, matching the selftest's skip condition.
-- `test_sk_assign.bpf.o` (`-95`): the old iproute2 object uses a legacy
-  `SEC("maps")` map definition that libbpf v1 refuses; the standalone libbpf
-  variant is `test_sk_assign_libbpf.bpf.o`.
-
-With UML host CPU feature probing (`0017`) and BPF fault fixups (`0016`),
-the arena family no longer fails at file-processing time in the focused corpus. Arena objects now produce normal per-program verifier
-rows under `uml-veristat`; only `verifier_arena.bpf.o` contains
-expected-negative rows,
-`iter_maps2` and `iter_maps3`, which intentionally pass invalid arena kfunc
-arguments to the verifier.
+The current [manifest](corpus_manifest.json) lists every excluded file
+and the reasons for expected file and arena program failures.
 
 See `patches/README.md` for detailed descriptions of each patch.
 
@@ -379,9 +325,9 @@ See `patches/README.md` for detailed descriptions of each patch.
 - Verification depends on the guest kernel configuration and UML/x86 backend
   capabilities. A load failure can indicate an unavailable feature or missing
   harness setup, as well as invalid BPF.
-- Kprobes, uprobes, hardware perf, stack unwinding, and some JIT features
-  remain incomplete or unavailable. Native per-CPU JIT lowering and private
-  stacks are disabled on UML; supported per-CPU operations use helper paths.
+- Kprobes, uprobes, hardware perf, stack unwinding and private stacks
+  remain limited or unavailable. The single-CPU guest can emit a constant
+  per-CPU displacement. Other guests retain the helper path.
 - The guest runs as a host user process, with privileges managed inside the
   guest. Host restrictions on UML execution and host filesystem access still
   apply; guest BPF capabilities do not require granting host root privileges.

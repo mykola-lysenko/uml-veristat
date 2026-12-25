@@ -1,4 +1,4 @@
-From 479c7972cdd14d31d8d4cd3e443ebd08cec5ec74 Mon Sep 17 00:00:00 2001
+From 4b4357342f6bb1e5174d53b58c0de3e1c84f7841 Mon Sep 17 00:00:00 2001
 From: Mykola Lysenko <mykolal@meta.com>
 Date: Sat, 11 Jul 2026 10:30:04 -0700
 Subject: [PATCH] um/x86: bound BPF probe memory to UML kernel address ranges
@@ -11,10 +11,10 @@ below TASK_SIZE, so valid kernel loads fail the native check and are
 silently zeroed. This broke direct BTF pointer loads, for example
 map_ptr's direct struct bpf_ringbuf field reads.
 
-Keep the native single-compare guard structure but parametrize the
-span: on UML accept [uml_physmem, end_vm), which covers physmem and
-the vmalloc area. Both bounds are fixed at boot, long before any
-program is JITed, so they are embedded as immediates. Unmapped holes
+Use a separate unsigned range check on UML and preserve r11 across
+the check if it contains a may_goto counter. Include the module window
+as well as physical memory and vmalloc. Both bounds are fixed at boot,
+and embedded as immediates by the JIT. Unmapped holes
 inside the span (the physmem/vmalloc gap, freed vmalloc pages) fault
 and are resolved by the BPF exception fixup, matching how deliberate
 arena faults are already handled.
@@ -27,68 +27,65 @@ physmem and the bound reduces to uml_physmem exactly.
 
 Signed-off-by: Mykola Lysenko <mykolal@meta.com>
 ---
- arch/x86/net/bpf_jit_comp.c | 33 +++++++++++++++++++++++++++------
- 1 file changed, 27 insertions(+), 6 deletions(-)
+ arch/x86/net/bpf_jit_comp.c | 27 ++++++++++++++++++++++++++-
+ 1 file changed, 26 insertions(+), 1 deletion(-)
 
 diff --git a/arch/x86/net/bpf_jit_comp.c b/arch/x86/net/bpf_jit_comp.c
-index f7845d7db..d8b415038 100644
+index 1ac8b21f7..5e2d873c4 100644
 --- a/arch/x86/net/bpf_jit_comp.c
 +++ b/arch/x86/net/bpf_jit_comp.c
-@@ -24,6 +24,9 @@
- #include <asm/unwind.h>
- #include <asm/vsyscall.h>
- #include <asm/cfi.h>
+@@ -31,6 +31,9 @@
+ #include <linux/sched/task_stack.h>
+ #include <asm/stacktrace.h>
+ #endif
 +#ifdef CONFIG_UML
 +#include <as-layout.h>
 +#endif
+ #include <asm/cfi.h>
  
  #if IS_ENABLED(CONFIG_BPF_JIT_KASAN)
- void __asan_load1(void *p);
-@@ -2729,14 +2732,32 @@ static int do_jit(struct bpf_verifier_env *env, struct bpf_prog *bpf_prog, int *
+@@ -3833,6 +3836,28 @@ static int do_jit(struct bpf_verifier_env *env, struct bpf_prog *bpf_prog, int *
+ 
+ 			if (BPF_MODE(insn->code) == BPF_PROBE_MEM ||
+ 			    BPF_MODE(insn->code) == BPF_PROBE_MEMSX) {
++				u8 *end_of_jmp;
++#ifdef CONFIG_UML
++				u64 base = min_t(u64, MODULES_VADDR, uml_physmem);
++				u64 span = end_vm - base;
++
++				/*
++				 * Check (addr - base) < span. Guest kernel addresses
++				 * are positive. Preserve a live may_goto counter in
++				 * r11 and restore it before the faultable load.
++				 */
++				if (has_may_goto)
++					EMIT2(0x41, 0x53); /* push r11 */
++				EMIT2(add_2mod(0x48, src_reg, X86_REG_R11), 0x8D);
++				emit_insn_suffix(&prog, src_reg, X86_REG_R11, insn->off);
++				emit_mov_imm64(&prog, BPF_REG_AX, base >> 32, (u32)base);
++				EMIT3(0x4D, 0x29, 0xD3); /* sub r11, r10 */
++				emit_mov_imm64(&prog, BPF_REG_AX, span >> 32, (u32)span);
++				EMIT3(0x4D, 0x39, 0xD3); /* cmp r11, r10 */
++				if (has_may_goto)
++					EMIT2(0x41, 0x5B); /* pop r11 */
++				EMIT2(X86_JB, 0);
++#else
+ 				/* Conservatively check that src_reg + insn->off is a kernel address:
  				 *   src_reg + insn->off > TASK_SIZE_MAX + PAGE_SIZE
  				 *   and
- 				 *   src_reg + insn->off < VSYSCALL_ADDR
-+				 *
-+				 * UML kernel memory lives inside the host
-+				 * process below TASK_SIZE, so accept the
-+				 * span from the lowest kernel region — the
-+				 * module/execmem area when it sits below the
-+				 * physical map, uml_physmem otherwise — up to
-+				 * end_vm. Both bounds are fixed at boot, long
-+				 * before any program is JITed. Unmapped holes
-+				 * inside the span fault and are resolved by
-+				 * the BPF exception fixup.
+@@ -3845,7 +3870,6 @@ static int do_jit(struct bpf_verifier_env *env, struct bpf_prog *bpf_prog, int *
  				 */
--
-+#ifdef CONFIG_UML
-+				u64 span_base = min_t(u64, MODULES_VADDR,
-+						      uml_physmem);
-+				u64 limit = end_vm - span_base;
-+				u8 jcc_to_load = X86_JB;
-+#else
-+				u64 span_base = VSYSCALL_ADDR;
+ 
  				u64 limit = TASK_SIZE_MAX + PAGE_SIZE - VSYSCALL_ADDR;
-+				u8 jcc_to_load = X86_JA;
+-				u8 *end_of_jmp;
+ 
+ 				/*
+ 				 * lea tmp, [src_reg + insn->off - VSYSCALL_ADDR]
+@@ -3863,6 +3887,7 @@ static int do_jit(struct bpf_verifier_env *env, struct bpf_prog *bpf_prog, int *
+ 
+ 				/* if not zero, goto load */
+ 				EMIT2(X86_JNE, 0);
 +#endif
- 				u8 *end_of_jmp;
- 
--				/* movabsq r10, VSYSCALL_ADDR */
--				emit_mov_imm64(&prog, BPF_REG_AX, (long)VSYSCALL_ADDR >> 32,
--					       (u32)(long)VSYSCALL_ADDR);
-+				/* movabsq r10, span_base */
-+				emit_mov_imm64(&prog, BPF_REG_AX, (long)span_base >> 32,
-+					       (u32)(long)span_base);
- 
- 				/* mov src_reg, r11 */
- 				EMIT_mov(AUX_REG, src_reg);
-@@ -2759,8 +2780,8 @@ static int do_jit(struct bpf_verifier_env *env, struct bpf_prog *bpf_prog, int *
- 				maybe_emit_mod(&prog, AUX_REG, BPF_REG_AX, true);
- 				EMIT2(0x39, add_2reg(0xC0, AUX_REG, BPF_REG_AX));
- 
--				/* if unsigned '>', goto load */
--				EMIT2(X86_JA, 0);
-+				/* if the address is in the kernel span, goto load */
-+				EMIT2(jcc_to_load, 0);
  				end_of_jmp = prog;
  
  				/* xor dst_reg, dst_reg */

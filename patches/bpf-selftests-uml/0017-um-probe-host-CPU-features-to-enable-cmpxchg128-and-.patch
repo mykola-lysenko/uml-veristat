@@ -1,4 +1,4 @@
-From 3a611e125909bd8e8f8a5473456b906ccaf483fb Mon Sep 17 00:00:00 2001
+From d756ae63fd6419201a7cb0e0c96bcd7f223b4903 Mon Sep 17 00:00:00 2001
 From: Mykola Lysenko <mykolal@meta.com>
 Date: Fri, 10 Jul 2026 16:59:11 -0700
 Subject: [PATCH] um: probe host CPU features to enable cmpxchg128 and
@@ -33,21 +33,21 @@ Signed-off-by: Mykola Lysenko <mykolal@meta.com>
  arch/um/include/shared/arch.h   |  1 +
  arch/um/kernel/um_arch.c        |  3 +++
  arch/x86/um/Makefile            |  2 +-
- arch/x86/um/host_cpu_features.c | 29 +++++++++++++++++++++++++++++
- 5 files changed, 35 insertions(+), 1 deletion(-)
+ arch/x86/um/host_cpu_features.c | 30 ++++++++++++++++++++++++++++++
+ 5 files changed, 36 insertions(+), 1 deletion(-)
  create mode 100644 arch/x86/um/host_cpu_features.c
 
 diff --git a/arch/um/Kconfig b/arch/um/Kconfig
-index d9541d13d..a75b2206e 100644
+index 7245e3ada..5302a4599 100644
 --- a/arch/um/Kconfig
 +++ b/arch/um/Kconfig
 @@ -18,6 +18,7 @@ config UML
  	select ARCH_HAS_STRNCPY_FROM_USER
  	select ARCH_HAS_STRNLEN_USER
- 	select ARCH_HAS_STRICT_KERNEL_RWX
+ 	select ARCH_HAS_STRICT_KERNEL_RWX if MMU
 +	select HAVE_ALIGNED_STRUCT_PAGE
  	select HAVE_ARCH_AUDITSYSCALL
- 	select HAVE_ARCH_KASAN if X86_64
+ 	select HAVE_ARCH_KASAN if X86_64 && MMU
  	select HAVE_ARCH_KASAN_VMALLOC if HAVE_ARCH_KASAN
 diff --git a/arch/um/include/shared/arch.h b/arch/um/include/shared/arch.h
 index d8eff74fe..190c5d0fc 100644
@@ -62,10 +62,10 @@ index d8eff74fe..190c5d0fc 100644
  void mc_set_rip(void *_mc, void *target);
  void mc_set_regs(void *_mc, struct uml_pt_regs *regs);
 diff --git a/arch/um/kernel/um_arch.c b/arch/um/kernel/um_arch.c
-index 2141f5f1f..8bb5e1eb4 100644
+index c3f83e805..858e8a624 100644
 --- a/arch/um/kernel/um_arch.c
 +++ b/arch/um/kernel/um_arch.c
-@@ -418,6 +418,9 @@ void __init setup_arch(char **cmdline_p)
+@@ -499,6 +499,9 @@ void __init setup_arch(char **cmdline_p)
  	setup_hostinfo(host_info, sizeof host_info);
  	prefill_possible_map();
  
@@ -76,7 +76,7 @@ index 2141f5f1f..8bb5e1eb4 100644
  		add_bootloader_randomness(rng_seed, sizeof(rng_seed));
  		memzero_explicit(rng_seed, sizeof(rng_seed));
 diff --git a/arch/x86/um/Makefile b/arch/x86/um/Makefile
-index 8bfac9ce8..fc56dfd29 100644
+index 9de2d2cc0..5e0a37ac9 100644
 --- a/arch/x86/um/Makefile
 +++ b/arch/x86/um/Makefile
 @@ -9,7 +9,7 @@ else
@@ -90,10 +90,10 @@ index 8bfac9ce8..fc56dfd29 100644
  	sys_call_table_$(BITS).o sysrq_$(BITS).o tls_$(BITS).o \
 diff --git a/arch/x86/um/host_cpu_features.c b/arch/x86/um/host_cpu_features.c
 new file mode 100644
-index 000000000..37237b53e
+index 000000000..7dfa70fb4
 --- /dev/null
 +++ b/arch/x86/um/host_cpu_features.c
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,30 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * UML never probes the host CPU, so boot_cpu_data.x86_capability stays
@@ -108,6 +108,7 @@ index 000000000..37237b53e
 + */
 +#include <linux/bits.h>
 +#include <linux/init.h>
++#include <arch.h>
 +#include <asm/cpufeature.h>
 +#include <asm/processor.h>
 +

@@ -1,0 +1,41 @@
+From fcb8c2a9d43dc04523748b8c22238f3e0a171a72 Mon Sep 17 00:00:00 2001
+From: Mykola Lysenko <nickolay.lysenko@gmail.com>
+Date: Fri, 25 Dec 2026 08:03:38 -0700
+Subject: [PATCH] selftests/bpf: space struct_ops timer retries on UML
+
+The map lifetime test immediately rearms the callback until map
+teardown completes. The single UML CPU can stay in timer processing,
+preventing the task holding the last reference from making progress.
+
+Keep the first expiry immediate and keep the full callback spin.
+Wait one millisecond between zero-delay retries on UML. Preserve
+the separate 500 ms test and the original completion assertions.
+
+Signed-off-by: Mykola Lysenko <nickolay.lysenko@gmail.com>
+---
+ .../selftests/bpf/progs/struct_ops_assoc_in_timer.c      | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/tools/testing/selftests/bpf/progs/struct_ops_assoc_in_timer.c b/tools/testing/selftests/bpf/progs/struct_ops_assoc_in_timer.c
+index 47a44c8e8..3aaf4207f 100644
+--- a/tools/testing/selftests/bpf/progs/struct_ops_assoc_in_timer.c
++++ b/tools/testing/selftests/bpf/progs/struct_ops_assoc_in_timer.c
+@@ -43,7 +43,14 @@ __noinline static int timer_cb(void *map, int *key, struct bpf_timer *timer)
+ 
+ 	/* Try again later until the map is freed */
+ 	if (wait_map_free && timer_test_1_ret != -1) {
+-		bpf_timer_start(timer, timer_ns, 0);
++		int delay = timer_ns;
++
++#ifdef __UML_PT_REGS__
++		/* A zero-delay rearm starves map teardown on the UML CPU. */
++		if (!delay)
++			delay = 1000000;
++#endif
++		bpf_timer_start(timer, delay, 0);
+ 		return 0;
+ 	}
+ 
+-- 
+2.43.0
+
