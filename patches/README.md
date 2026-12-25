@@ -648,6 +648,20 @@ itself, producing an undeclared-function compilation error when the x86
 BPF JIT checks a CPU feature. The one-line correction matches the native
 x86 implementation.
 
+## Patches 0029 and 0030 — BPF timer selftests
+
+- `0029` gives RCU callbacks a 20 ms scheduling window every 64 attempts
+  in `rhash_timer` when the guest has one online CPU. On that path
+  `kern_sync_rcu()` can return without waiting for a grace period.
+  The 256-attempt cap and preserved-timer assertion stay in place.
+- `0030` sets the two recurring `timer_mim` callbacks to 50 µs for
+  `__UML_PT_REGS__` builds. The initial timer fires immediately.
+  Other builds retain the 1 µs interval.
+
+See the [timer investigation](../reports/timer-investigation/2026-12-24.md)
+for the paired runs and watchdog evidence. The baseline, flaky list,
+denylist and watchdog settings are unchanged.
+
 ## Verification Notes
 
 `uml-veristat` is validating two things at once:

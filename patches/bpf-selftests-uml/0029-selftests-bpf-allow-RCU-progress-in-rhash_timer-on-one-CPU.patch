@@ -1,0 +1,47 @@
+From 98fef479f6346257d92443cbfad51aad6630d9cd Mon Sep 17 00:00:00 2001
+From: Mykola Lysenko <nickolay.lysenko@gmail.com>
+Date: Thu, 24 Dec 2026 23:03:30 -0700
+Subject: [PATCH] selftests/bpf: allow RCU progress in rhash_timer on one CPU
+
+The rhash_timer test needs a deleted element to become available to
+the allocator again. Every 64 iterations it calls kern_sync_rcu(),
+which issues MEMBARRIER_CMD_GLOBAL. With a single online CPU the
+kernel can return success without calling synchronize_rcu().
+
+On a one-CPU UML guest a fast run can exhaust all 256 iterations in
+18 ms and fail the preserved timer assertion. At each existing RCU
+checkpoint, give pending callbacks a scheduling window of 20 ms on
+single-CPU systems. This is two ticks at UML's default HZ=100.
+
+Keep kern_sync_rcu(), the iteration bound and the final assertion.
+
+Signed-off-by: Mykola Lysenko <nickolay.lysenko@gmail.com>
+---
+ tools/testing/selftests/bpf/prog_tests/rhash_timer.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/tools/testing/selftests/bpf/prog_tests/rhash_timer.c b/tools/testing/selftests/bpf/prog_tests/rhash_timer.c
+index 3aad9fc02..473f3ca4d 100644
+--- a/tools/testing/selftests/bpf/prog_tests/rhash_timer.c
++++ b/tools/testing/selftests/bpf/prog_tests/rhash_timer.c
+@@ -3,4 +3,5 @@
+ #define _GNU_SOURCE
+ #include <sched.h>
++#include <unistd.h>
+ 
+ #include <test_progs.h>
+@@ -106,4 +107,11 @@ void test_rhash_timer(void)
+ 
+ 		if ((attempt + 1) % RCU_SYNC_INTERVAL == 0) {
++			/*
++			 * MEMBARRIER_CMD_GLOBAL skips synchronize_rcu() on a
++			 * single online CPU. Give the pending RCU callbacks
++			 * time to run before the next allocator refill.
++			 */
++			if (sysconf(_SC_NPROCESSORS_ONLN) == 1)
++				usleep(20000);
+ 			err = kern_sync_rcu();
+ 			if (err) {
+-- 
+2.43.0
+
