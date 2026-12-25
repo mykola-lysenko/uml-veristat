@@ -15,9 +15,11 @@ coverage and no passes are lost. See the
 and [LLVM comparison](reports/llvm-update/2026-09-07.md).
 The denylist and `timer_mim` flake policy are unchanged.
 
-Normal builds select [`llvm-release`](llvm-release) and
-[`pahole-commit`](pahole-commit). The [December pahole update](reports/pahole-update/2026-12-24.md)
-uses upstream `23e59e8f` (v1.32). All four tracing argument tests pass,
+Normal builds use [LLVM 23.1.8](llvm-release). The
+[December compiler comparison](reports/llvm-update/2026-12-25.md) covers
+the upgrade from 23.1.0 with the same kernel and 31 patches.
+The [December pahole update](reports/pahole-update/2026-12-24.md)
+pins [upstream `23e59e8f`](pahole-commit) (v1.32). All four tracing argument tests pass,
 including the 128-bit case. All 5,046 standalone verifier verdicts
 match the September build.
 

@@ -1,0 +1,47 @@
+gate: running full sweep: /usr/bin/python3 scripts/run_test_chunks.py --out-dir gate --jobs 4
+chunk 002/30: rc=1 21.4s
+chunk 000/30: rc=1 38.5s
+chunk 003/30: rc=1 50.5s
+chunk 005/30: rc=1 36.0s
+chunk 004/30: rc=1 54.8s
+chunk 001/30: rc=1 81.9s
+chunk 007/30: rc=1 30.0s
+chunk 006/30: rc=1 89.9s
+chunk 010/30: rc=1 50.6s
+chunk 009/30: rc=1 75.2s
+chunk 013/30: rc=1 16.7s
+chunk 014/30: rc=0 3.4s
+chunk 012/30: rc=1 34.9s
+chunk 015/30: rc=0 16.4s
+chunk 011/30: rc=0 53.4s
+chunk 017/30: rc=1 49.7s
+chunk 018/30: rc=1 58.2s
+chunk 008/30: rc=1 182.7s
+chunk 016/30: rc=1 81.7s
+chunk 019/30: rc=1 35.6s
+chunk 023/30: rc=0 10.4s
+chunk 024/30: rc=1 30.2s
+chunk 021/30: rc=1 70.8s
+chunk 026/30: rc=1 51.0s
+chunk 020/30: rc=1 129.9s
+chunk 025/30: rc=0 78.3s
+chunk 028/30: rc=0 36.3s
+chunk 027/30: rc=1 47.5s
+chunk 022/30: rc=1 163.7s
+chunk 030/30: rc=0 70.6s
+chunk 029/30: rc=1 114.7s
+
+wrote gate/summary.json and summary.md
+counts: {"OK": 628, "SKIP": 80, "FAIL": 59}
+gate: retrying 1 regressed test(s) standalone: sk_bypass_prot_mem
+# Selftests gate — PASS
+
+- baseline: `2026-09-07-1b7415bf7-llvm23-gate.json` (OK 629 / FAIL 58 / SKIP 80)
+- run: OK 628 / FAIL 59 / SKIP 80, 31 chunks, 0 timeout(s)
+- pin: `1b7415bf7` matches `bpf-next-commit`
+
+## Soft passes (1) — regressed in-suite, passed standalone retry
+
+- `sk_bypass_prot_mem`: OK → FAIL, retry OK — flaky? consider the FLAKY list
+
+_FLAKY list has 1 entrie(s) — work to burn it down._

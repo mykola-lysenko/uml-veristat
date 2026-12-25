@@ -1,0 +1,55 @@
+First run, chunk 17
+#433/1   sk_bypass_prot_mem/TCP  :OK
+#433/2   sk_bypass_prot_mem/UDP  :OK
+run_test:PASS:open_and_load 0 nsec
+run_test:PASS:attach 0 nsec
+run_test:PASS:join_cgroup 0 nsec
+run_test:PASS:make_netns 0 nsec
+run_test:PASS:open_netns 0 nsec
+tcp_create_sockets:PASS:start_server_str 0 nsec
+get_memory_allocated:PASS:get_memory_allocated 0 nsec
+get_memory_allocated:PASS:get_memory_allocated 0 nsec
+check_bypass:FAIL:no bypass unexpected no bypass: actual 35 <= expected 95
+run_test:PASS:test_bypass(false) 0 nsec
+write_sysctl:PASS:open sysctl 0 nsec
+write_sysctl:PASS:write sysctl 0 nsec
+run_test:PASS:write_sysctl(1) 0 nsec
+tcp_create_sockets:PASS:start_server_str 0 nsec
+get_memory_allocated:PASS:get_memory_allocated 0 nsec
+get_memory_allocated:PASS:get_memory_allocated 0 nsec
+check_bypass:PASS:bypass 0 nsec
+run_test:PASS:test_bypass(true by sysctl) 0 nsec
+write_sysctl:PASS:open sysctl 0 nsec
+write_sysctl:PASS:write sysctl 0 nsec
+run_test:PASS:write_sysctl(0) 0 nsec
+run_test:PASS:attach_cgroup(sock_create) 0 nsec
+tcp_create_sockets:PASS:start_server_str 0 nsec
+get_memory_allocated:PASS:get_memory_allocated 0 nsec
+get_memory_allocated:PASS:get_memory_allocated 0 nsec
+check_bypass:PASS:bypass 0 nsec
+run_test:PASS:test_bypass(true by bpf) 0 nsec
+#433/3   sk_bypass_prot_mem/TCPv6:FAIL
+#433/4   sk_bypass_prot_mem/UDPv6:OK
+#433     sk_bypass_prot_mem:FAIL
+
+Automatic standalone retry
+#433/1   sk_bypass_prot_mem/TCP  :OK
+#433/2   sk_bypass_prot_mem/UDP  :OK
+#433/3   sk_bypass_prot_mem/TCPv6:OK
+#433/4   sk_bypass_prot_mem/UDPv6:OK
+#433     sk_bypass_prot_mem:OK
+Summary: 1/4 PASSED, 0 SKIPPED, 0/0 FAILED
+
+LLVM 23.1.0 group replay
+#433/1   sk_bypass_prot_mem/TCP  :OK
+#433/2   sk_bypass_prot_mem/UDP  :OK
+#433/3   sk_bypass_prot_mem/TCPv6:OK
+#433/4   sk_bypass_prot_mem/UDPv6:OK
+#433     sk_bypass_prot_mem:OK
+
+LLVM 23.1.8 group replay
+#433/1   sk_bypass_prot_mem/TCP  :OK
+#433/2   sk_bypass_prot_mem/UDP  :OK
+#433/3   sk_bypass_prot_mem/TCPv6:OK
+#433/4   sk_bypass_prot_mem/UDPv6:OK
+#433     sk_bypass_prot_mem:OK
