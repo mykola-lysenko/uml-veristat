@@ -1,0 +1,67 @@
+CPU affinity trials with the same stock and modified test_progs across three kernels
+Each boot used the matching modules, one guest CPU and host affinity set to CPU 4.
+Each pair alternated order. Stock runs selected rhash_timer alone.
+kernel  trial  stock_rhash  patched_rhash  patched_mim  patched_wall_seconds
+local       1  OK           OK             OK           5.0
+local       2  OK           OK             OK           3.9
+local       3  FAIL         OK             OK           3.9
+local       4  OK           OK             OK           3.2
+local       5  OK           OK             OK           3.3
+master      1  OK           OK             OK           4.3
+master      2  OK           OK             OK           4.7
+master      3  OK           OK             OK           3.8
+master      4  OK           OK             OK           2.9
+master      5  FAIL         OK             OK           3.2
+pr          1  OK           OK             OK           4.8
+pr          2  OK           OK             OK           3.9
+pr          3  OK           OK             OK           3.8
+pr          4  FAIL         OK             OK           3.0
+pr          5  OK           OK             OK           3.3
+
+Separate single-CPU timing probe using the stock loop and skeleton
+The first five rows per kernel use the stock checkpoints. Remaining rows add one sleep per checkpoint.
+barrier_us sums the guest time spent in membarrier. attempt_us covers the entire loop including delays.
+
+local
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=127 attempt_us=18004
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=139 attempt_us=18139
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=127 attempt_us=17973
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=124 attempt_us=17770
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=126 attempt_us=17797
+cpu=1 delay_ms=1 armed=256 cancelled=0 calls=4 barrier_us=132 attempt_us=22253
+cpu=1 delay_ms=5 armed=212 cancelled=1 calls=3 barrier_us=99 attempt_us=30209
+cpu=1 delay_ms=10 armed=164 cancelled=1 calls=2 barrier_us=62 attempt_us=32866
+cpu=1 delay_ms=20 armed=116 cancelled=1 calls=1 barrier_us=32 attempt_us=28757
+cpu=1 delay_ms=40 armed=116 cancelled=1 calls=1 barrier_us=32 attempt_us=48657
+
+master
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=125 attempt_us=17658
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=122 attempt_us=17219
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=128 attempt_us=17523
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=146 attempt_us=21025
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=133 attempt_us=17606
+cpu=1 delay_ms=1 armed=212 cancelled=1 calls=3 barrier_us=107 attempt_us=18150
+cpu=1 delay_ms=5 armed=164 cancelled=1 calls=2 barrier_us=78 attempt_us=21504
+cpu=1 delay_ms=10 armed=212 cancelled=1 calls=3 barrier_us=95 attempt_us=44567
+cpu=1 delay_ms=20 armed=116 cancelled=1 calls=1 barrier_us=32 attempt_us=28656
+cpu=1 delay_ms=40 armed=165 cancelled=1 calls=2 barrier_us=62 attempt_us=91744
+
+pr
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=137 attempt_us=17601
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=124 attempt_us=17253
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=127 attempt_us=17460
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=137 attempt_us=17735
+cpu=1 delay_ms=0 armed=256 cancelled=0 calls=4 barrier_us=141 attempt_us=17643
+cpu=1 delay_ms=1 armed=256 cancelled=0 calls=4 barrier_us=129 attempt_us=22414
+cpu=1 delay_ms=5 armed=212 cancelled=1 calls=3 barrier_us=218 attempt_us=30060
+cpu=1 delay_ms=10 armed=116 cancelled=1 calls=1 barrier_us=32 attempt_us=18686
+cpu=1 delay_ms=20 armed=116 cancelled=1 calls=1 barrier_us=31 attempt_us=28556
+cpu=1 delay_ms=40 armed=165 cancelled=1 calls=2 barrier_us=63 attempt_us=91825
+
+Clock-event floor diagnostic with stock test_progs, affinity set to host CPU 4
+The 32 s host cap applied only to this diagnostic. The regular gate uses 1800 s.
+minimum_ns=500 wall_seconds=32.0 timed_out=True
+minimum_ns=20000 wall_seconds=2.9 timed_out=False Summary: 2/0 PASSED, 0 SKIPPED, 0/0 FAILED
+minimum_ns=50000 wall_seconds=3.0 timed_out=False Summary: 2/0 PASSED, 0 SKIPPED, 0/0 FAILED
+minimum_ns=50000 wall_seconds=3.0 timed_out=False Summary: 2/0 PASSED, 0 SKIPPED, 0/0 FAILED
+minimum_ns=50000 wall_seconds=3.1 timed_out=False Summary: 2/0 PASSED, 0 SKIPPED, 0/0 FAILED

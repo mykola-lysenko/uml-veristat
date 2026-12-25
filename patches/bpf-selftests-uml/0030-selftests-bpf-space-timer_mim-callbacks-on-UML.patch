@@ -1,0 +1,83 @@
+From ce494d0d8196645d6f9c9e95851ced9ff1e71720 Mon Sep 17 00:00:00 2001
+From: Mykola Lysenko <nickolay.lysenko@gmail.com>
+Date: Thu, 24 Dec 2026 23:03:30 -0700
+Subject: [PATCH] selftests/bpf: space timer_mim callbacks on UML
+
+The two callbacks rearm each other after 1 us. UML delivers timer
+interrupts through host signals. At this interval the timer can
+starve the task doing map cleanup. We observed RCU stalls and the
+120-second test watchdog firing while detaching the skeleton. The
+host can then time out the entire chunk before the stress tests run.
+
+Use 50 us for the recurring UML callbacks. This leaves four nominal
+intervals per 200 us polling delay. Keep the initial immediate start,
+the alternating callbacks, both counter checks, the map deletion and
+all watchdog limits. Other builds retain the original interval.
+
+Signed-off-by: Mykola Lysenko <nickolay.lysenko@gmail.com>
+---
+ tools/testing/selftests/bpf/prog_tests/timer_mim.c |  4 ++--
+ tools/testing/selftests/bpf/progs/timer_mim.c      | 11 +++++++++--
+ 2 files changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/tools/testing/selftests/bpf/prog_tests/timer_mim.c b/tools/testing/selftests/bpf/prog_tests/timer_mim.c
+index fa7bb769c..10a34ca71 100644
+--- a/tools/testing/selftests/bpf/prog_tests/timer_mim.c
++++ b/tools/testing/selftests/bpf/prog_tests/timer_mim.c
+@@ -26,7 +26,7 @@ static int timer_mim(struct timer_mim *timer_skel)
+ 		cnt2 = READ_ONCE(timer_skel->bss->cnt);
+ 		if (cnt2 != cnt1)
+ 			break;
+-		usleep(200); /* 100 times more than interval */
++		usleep(200); /* longer than the rearm interval */
+ 	}
+ 	ASSERT_GT(cnt2, cnt1, "cnt");
+ 
+@@ -41,7 +41,7 @@ static int timer_mim(struct timer_mim *timer_skel)
+ 	/* check that timer_cb[12] are no longer running */
+ 	cnt1 = READ_ONCE(timer_skel->bss->cnt);
+ 	for (int i = 0; i < 100; i++) {
+-		usleep(200); /* 100 times more than interval */
++		usleep(200); /* longer than the rearm interval */
+ 		cnt2 = READ_ONCE(timer_skel->bss->cnt);
+ 		if (cnt2 == cnt1)
+ 			break;
+diff --git a/tools/testing/selftests/bpf/progs/timer_mim.c b/tools/testing/selftests/bpf/progs/timer_mim.c
+index 50ebc3f68..19d3a0d14 100644
+--- a/tools/testing/selftests/bpf/progs/timer_mim.c
++++ b/tools/testing/selftests/bpf/progs/timer_mim.c
+@@ -22,6 +22,13 @@ struct inner_map {
+ #define ARRAY_KEY 1
+ #define HASH_KEY 1234
+ 
++/* A 1 us rearm can starve the task that deletes the map on UML. */
++#ifdef __UML_PT_REGS__
++#define REARM_NS 50000
++#else
++#define REARM_NS 1000
++#endif
++
+ struct outer_arr {
+ 	__uint(type, BPF_MAP_TYPE_ARRAY_OF_MAPS);
+ 	__uint(max_entries, 2);
+@@ -42,7 +49,7 @@ static int timer_cb2(void *map, int *key, struct hmap_elem *val)
+ {
+ 	cnt++;
+ 	bpf_timer_set_callback(&val->timer, timer_cb1);
+-	if (bpf_timer_start(&val->timer, 1000, 0))
++	if (bpf_timer_start(&val->timer, REARM_NS, 0))
+ 		err |= 1;
+ 	ok |= 1;
+ 	return 0;
+@@ -53,7 +60,7 @@ static int timer_cb1(void *map, int *key, struct hmap_elem *val)
+ {
+ 	cnt++;
+ 	bpf_timer_set_callback(&val->timer, timer_cb2);
+-	if (bpf_timer_start(&val->timer, 1000, 0))
++	if (bpf_timer_start(&val->timer, REARM_NS, 0))
+ 		err |= 2;
+ 	/* Do a lookup to make sure 'map' and 'key' pointers are correct */
+ 	bpf_map_lookup_elem(map, key);
+-- 
+2.43.0
+
