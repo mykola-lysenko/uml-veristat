@@ -108,7 +108,7 @@ The former 0002 provided hidden UML-only verification stubs (tracing
 program-type ops, stack-trace map registration, trace_printk and
 probe-read helper prototypes, test_run support, and an LSM verification
 surface) so BPF_PROG_LOAD could reach the verifier on kernels without
-PERF_EVENTS/BPF_EVENTS. Patches 0018 (software perf events for UML) and
+PERF_EVENTS/BPF_EVENTS. Upstream software perf support and patch
 0019 (BPF_EVENTS without kprobe/uprobe events) make the real
 implementations available instead: bpf_trace.c, real stackmap, and real
 CONFIG_BPF_LSM. The stub configs self-disabled once BPF_EVENTS existed,
@@ -210,6 +210,24 @@ successful BPF verification.
 
 ---
 
+### December x86 JIT changes in 0003b and 0003c
+
+Use the common JIT resolver and indirect calls through r10 for fixed
+helper and kfunc addresses. Subprogram calls and sibling jumps use
+relative displacements. Trampoline sizing must distinguish a cursor
+starting at zero from UML's valid positive kernel pointers. Fault
+fixups use the UML register slots, including the new arena stack pointer.
+
+UML has no native x86 per-CPU base in `%gs`. On one guest CPU the JIT
+can add the constant CPU 0 offset with `lea` if it fits a signed 32-bit
+displacement. Otherwise, per-CPU access uses helpers. The native fused
+load and private stacks remain disabled. The fast timed `may_goto` path
+reads `cpu_tasks[0]` only in single-CPU guests.
+
+Use the x86 callback unwind and cancellation pads with the native JIT.
+For BPF streams, follow frame pointers within the current task stack
+so programs that share code can select the right entry's stream.
+
 ### 0009b — `um/x86: bound BPF probe memory to UML kernel address ranges`
 
 **File:** `arch/x86/net/bpf_jit_comp.c`
@@ -222,13 +240,10 @@ below TASK_SIZE, so valid kernel loads fail the native check and are
 silently zeroed — breaking direct BTF pointer loads such as map_ptr's
 `struct bpf_ringbuf` field reads.
 
-**Fix:** Keep the native single-compare guard structure but parametrize
-the span: on UML accept `[uml_physmem, end_vm)`, embedded as JIT-time
-immediates (both bounds are fixed at boot). Unmapped holes inside the
-span fault and are resolved by the 0016 BPF extable fixups.
-
-(Rewritten 2026-07-11 from a ~60-instruction hand-rolled four-branch
-emitted check into this small delta on the native guard.)
+The UML JIT checks whether the effective address lies in
+`[min(MODULES_VADDR, uml_physmem), end_vm)` using unsigned subtraction.
+The check preserves a live `may_goto` counter in r11. Unmapped holes
+inside the span still go through the BPF exception fixups in 0016.
 
 ---
 
@@ -510,22 +525,12 @@ preallocation workarounds.
 
 ---
 
-## Patch 0018 — um: add software perf events support
+## Retired patch 0018 — software perf events
 
-**Files:** `arch/um/Kconfig`, `arch/x86/um/asm/perf_event.h` (new)
-
-**Problem:** UML never selected `HAVE_PERF_EVENTS`, leaving it one of five
-architectures without perf (with m68k, microblaze, nios2, openrisc). The
-perf software core needs no PMU: hrtimer sampling, software events, and
-tracepoint events all work, and UML has functional high-resolution timers.
-
-**Fix:** `select HAVE_PERF_EVENTS` plus a minimal `asm/perf_event.h`
-override — the native x86 header's `perf_arch_fetch_caller_regs()` writes
-named `struct pt_regs` fields UML's register layout lacks; generic
-fallbacks and the weak callchain symbols cover the rest.
-
-**Impact:** perf software events in UML guests, tracefs event id files
-appear, and the perf plumbing `CONFIG_BPF_EVENTS` needs exists.
+The December kernel selects `HAVE_PERF_EVENTS` in `arch/um/Kconfig` and
+provides `arch/um/include/asm/perf_event.h`. The upstream implementation
+supplies software perf events for UML. Patch 0019 still enables BPF
+events without kprobes or uprobes.
 
 ---
 
@@ -602,35 +607,17 @@ seq_num/session semantics). Generic mainline test, no UML dependency.
 `net/xdp`. Inert unless `CONFIG_GCOV_KERNEL` is enabled
 (`UML_GCOV_BUILD=1`); the coverage harness is `scripts/bpf_coverage.py`.
 
-### 0023 — `selftests/bpf: track test object skeleton deps with per-flavor paths`
+### Retired patches 0023 and 0024 — skeleton and signing dependencies
 
-**Problem:** test objects compile from inside `TRUNNER_OUTPUT` with `-I.`,
-so `%.test.d` records generated skeletons as bare basenames; the global
-vpath directives then resolve every flavor's skeleton dependency to the
-*parent* flavor's copy (first vpath dir wins). Flavored test objects go
-stale when only their own skeleton regenerates — for signed lskels that
-surfaces as runtime `-ENOKEY` with no build-time diagnostic (the
-three-week ENOKEY epic; 822 of 1,307 `*.test.d` files in the rig also had
-fully detached dependency edges after the repo relocation).
+The December selftests run a separate `Makefile.runner` for each
+flavor. Its skeleton search path is scoped to that flavor's output
+directory. The relocation guard in `build.sh` still discards dependency
+files whose targets point at a previous build directory.
 
-**Fix:** compile with `-I$(abspath $(TRUNNER_OUTPUT))` so each flavor's
-`.test.d` records true per-flavor paths, and add `-MP` so deleted or
-renamed headers trigger a rebuild instead of a hard make error. The
-companion rig-side relocation guard lives in `build.sh` (purges `.test.d`
-files whose recorded target left the current output dir).
-
-### 0024 — `selftests/bpf: regenerate signed lskels when the signing key changes`
-
-**Problem:** the signed-lskel rule does not track the private signing key;
-replacing it can leave signed skeletons carrying signatures made with
-the old key → `-ENOKEY` at load. The new upstream pin already tracks the
-verification certificate.
-
-**Fix:** retain `$(PRIVATE_KEY)` as an additional prerequisite alongside
-the upstream `$(VERIFICATION_CERT)` dependency. Generate the key pair once
-through the private-key target and derive the certificate from it; parallel
-independent recipes could otherwise give headers and signatures different
-keys despite a successful build.
+Upstream generates the private key and certificate together.
+`Makefile.skel` tracks both files when signing lightweight skeletons.
+The [kernel comparison](../reports/bpf-next-2026-12-25.md) covers
+the incremental rebuild and key rotation checks.
 
 ### 0028 — `selftests/bpf: track libarena BPF build dependencies`
 
@@ -701,3 +688,16 @@ whether a fix belongs in:
 - generic verifier logic
 - UML/JIT backend support
 - selftest harness assumptions
+
+## Patch 0031 — arena hash-table cast
+
+Restore the explicit arena cast before the array store in the
+forced-assembly test. The compiler-provided address-space path treats
+the macro as a no-op.
+
+## Patch 0032 — struct_ops timer retries
+
+The timer can monopolize the single UML CPU by rearming immediately
+while waiting for a map to be freed. Give zero-delay retries 1 ms on
+UML. Keep the initial expiry, the callback spin, the 500 ms case and
+the map lifetime assertions.

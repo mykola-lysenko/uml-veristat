@@ -1,4 +1,4 @@
-From 043d7dd843bef2bb48c90bc1c72fa3bb6bdfbcd6 Mon Sep 17 00:00:00 2001
+From 465dd26575195808b5392fa3650e5fffef668ffb Mon Sep 17 00:00:00 2001
 From: Mykola Lysenko <mykolal@meta.com>
 Date: Sun, 12 Jul 2026 18:25:04 -0700
 Subject: [PATCH] libbpf: support the UML pt_regs layout in bpf_tracing.h
@@ -16,11 +16,16 @@ mapping the register tokens to their gp[] slots, and give the
 selftests Makefile an EXTRA_BPF_CFLAGS hook so a UML corpus build can
 pass -D__UML_PT_REGS__ without disturbing the userspace build arch.
 
+Use the upstream fallback for architectures without uprobe register
+writes on UML. Compiling the native x86 offsetof expressions against
+UML registers would drop the entire verifier test translation unit.
+
 Signed-off-by: Mykola Lysenko <mykolal@meta.com>
 ---
- tools/lib/bpf/bpf_tracing.h          | 37 ++++++++++++++++++++++++----
- tools/testing/selftests/bpf/Makefile |  1 +
- 2 files changed, 33 insertions(+), 5 deletions(-)
+ tools/lib/bpf/bpf_tracing.h                   | 37 ++++++++++++++++---
+ .../testing/selftests/bpf/Makefile.buildvars  |  1 +
+ .../bpf/progs/verifier_uprobe_write_ctx.c     |  3 +-
+ 3 files changed, 35 insertions(+), 6 deletions(-)
 
 diff --git a/tools/lib/bpf/bpf_tracing.h b/tools/lib/bpf/bpf_tracing.h
 index dbe32a5d0..fdf10bc6f 100644
@@ -85,18 +90,32 @@ index dbe32a5d0..fdf10bc6f 100644
  #else
  
  #ifdef __i386__
-diff --git a/tools/testing/selftests/bpf/Makefile b/tools/testing/selftests/bpf/Makefile
-index 7ea5ba1df..6a41a83dd 100644
---- a/tools/testing/selftests/bpf/Makefile
-+++ b/tools/testing/selftests/bpf/Makefile
-@@ -461,6 +461,7 @@ endif
+diff --git a/tools/testing/selftests/bpf/Makefile.buildvars b/tools/testing/selftests/bpf/Makefile.buildvars
+index c5f4aee5a..660073c0d 100644
+--- a/tools/testing/selftests/bpf/Makefile.buildvars
++++ b/tools/testing/selftests/bpf/Makefile.buildvars
+@@ -128,6 +128,7 @@ IS_LITTLE_ENDIAN := $(shell $(CC) -dM -E - </dev/null | \
+ MENDIAN:=$(if $(IS_LITTLE_ENDIAN),-mlittle-endian,-mbig-endian)
  
- CLANG_SYS_INCLUDES = $(call get_sys_includes,$(CLANG),$(CLANG_TARGET_ARCH))
  BPF_CFLAGS = -g -Wall -Werror -D__TARGET_ARCH_$(SRCARCH) $(MENDIAN)	\
 +	     $(EXTRA_BPF_CFLAGS)						\
  	     -I$(INCLUDE_DIR) -I$(CURDIR) -I$(APIDIR)			\
  	     -I$(TOOLSINCDIR) -I$(CURDIR)/libarena/include		\
  	     -I$(abspath $(OUTPUT)/../usr/include)			\
+diff --git a/tools/testing/selftests/bpf/progs/verifier_uprobe_write_ctx.c b/tools/testing/selftests/bpf/progs/verifier_uprobe_write_ctx.c
+index f5ed453b1..cda938489 100644
+--- a/tools/testing/selftests/bpf/progs/verifier_uprobe_write_ctx.c
++++ b/tools/testing/selftests/bpf/progs/verifier_uprobe_write_ctx.c
+@@ -35,7 +35,8 @@ __naked void name(void)							\
+ 	: __clobber_all);						\
+ }
+ 
+-#if defined(__TARGET_ARCH_x86)
++/* UML has no arch_uprobe_regs_writable() implementation. */
++#if defined(__TARGET_ARCH_x86) && !defined(__UML_PT_REGS__)
+ 
+ SEC("uprobe")
+ __description("uprobe: write ctx->ax")
 -- 
 2.43.0
 

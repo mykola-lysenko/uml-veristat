@@ -817,6 +817,8 @@ CONFIG_ARGS=(
     --enable  BPF
     --enable  BPF_SYSCALL
     --enable  BPF_JIT
+    # verifier_btf_array_access needs struct vring_used in kernel BTF.
+    --enable  VIRTIO_UML
     --disable BPF_JIT_ALWAYS_ON
     --enable  CGROUPS
     --enable  CGROUP_BPF

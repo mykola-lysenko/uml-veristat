@@ -4,11 +4,21 @@
 `uml-test-progs` runs the runtime selftests against the same kernel.
 The kernel, pahole, and LLVM advances are separate validated changes.
 
+## December kernel
+
+The current [bpf-next pin](../bpf-next-commit) is `204d9a620`.
+The tree reports Linux 7.4.0 during the 7.5 merge window.
+[CURRENT](../reports/selftests-baseline/CURRENT) selects the
+[December measurement](../reports/selftests-baseline/2026-12-25-204d9a620-gate.md)
+with **761 OK / 65 FAIL / 73 SKIP / 0 NORESULT**. The
+[cross-pin review](../reports/bpf-next-2026-12-25.md) covers runtime
+changes, standalone verdicts, and the 30-patch stack.
+
 ## December toolchain
 
 Local builds and CI select [LLVM 23.1.8](../llvm-release). The
 [compiler comparison](../reports/llvm-update/2026-12-25.md) uses
-Linux 7.3-rc2 and the 31 patches on `master` after the
+Linux 7.3-rc2 and the 31 patches in place after the
 [timer fixes](../reports/timer-investigation/2026-12-24.md).
 
 The [pahole comparison](../reports/pahole-update/2026-12-24.md) covers
@@ -19,7 +29,7 @@ standalone verifier verdicts matched the September installation.
 
 ## Validated September checkpoint on #34
 
-The kernel pin is `1b7415bf70be95b9a1e7e87d544867881065613f`
+The September kernel pin was `1b7415bf70be95b9a1e7e87d544867881065613f`
 (bpf-next, September 6, 2026; Linux 7.3-rc2). All 29 patches apply cleanly.
 Upstream pahole `416753b4` fixes the wide-scalar BTF issue without the
 retired local workaround. Its isolated LLVM 22 comparison preserved every
@@ -50,9 +60,8 @@ It included the cpumask fix from [PR #30](https://github.com/mykola-lysenko/uml-
 its two CPU-1-dependent subtests skip on the single-CPU guest, and the other
 34 pass. No other cpumask subtests were disabled.
 
-[`CURRENT`](../reports/selftests-baseline/CURRENT) selects the LLVM 23
-measurement completed September 7 at 10:50: 766 selected names and 767
-recorded names (substring matching can report additional tests).
+The September 7 LLVM 23 measurement included 766 selected names and
+767 recorded names (substring matching can report additional tests).
 The preceding kernel advancement corrected four unsupported dummy tests'
 status to SKIP; LLVM 23 now enables their real programs and they pass.
 Upstream also replaced one raw-tracepoint test with a passing successor,
@@ -60,10 +69,6 @@ and `verif_scale_pyperf600` gained a pass. `timer_mim` retains its existing
 flake treatment. The [cross-pin comparison](../reports/pin-update/2026-09-06-1b7415bf7-final-comparison.json)
 and [compiler comparison](../reports/llvm-update/2026-09-07-comparison.json)
 preserve these separate transitions.
-
-New coverage gaps include `ksock_lsm`, `ksock_lsm_verifier`, and
-`sock_xattr` (network-LSM hooks are disabled), and `verifier_percpu_addr`
-(map-FD validation failure, still requiring triage).
 
 ## Current capabilities and limits
 
@@ -75,10 +80,11 @@ New coverage gaps include `ksock_lsm`, `ksock_lsm_verifier`, and
   removed; historical notes about adding it are obsolete.
 - The full runtime regression gate, standalone verifier corpus checks,
   package/distro workflows, and optional gcov and kmemleak modes exist.
-- Kprobes, uprobes, hardware perf, stack unwinding, and some JIT features
-  remain incomplete or unavailable. Native `%gs`-relative per-CPU JIT
-  lowering and private stacks are disabled on UML; supported per-CPU
-  operations use the generic helper paths.
+- Kprobes, uprobes, hardware perf, general stack unwinding, and private
+  BPF stacks remain limited or unavailable. For a single guest CPU, the
+  JIT can add the fixed CPU 0 offset when it fits a signed displacement.
+  Other guests use helper calls. BPF streams use a frame-pointer walk
+  bounded by the current task stack.
 - `uprobe_multi_test` is excluded by the runner's existing hang denylist.
   `timer_mim` is the sole flaky-listed test. Passing the gate means no
   regression against the supported baseline, not that the suite is all green.
@@ -113,21 +119,15 @@ Explicit compiler comparisons can override `LLVM_RELEASE_TAG` and
 
 ## Next work, in order
 
-The September [kernel](https://github.com/mykola-lysenko/uml-veristat/pull/32),
-[pahole](https://github.com/mykola-lysenko/uml-veristat/pull/33) and
-[LLVM](https://github.com/mykola-lysenko/uml-veristat/pull/34) updates merged,
-followed by the [timer fixes](https://github.com/mykola-lysenko/uml-veristat/pull/36)
-and [December pahole update](https://github.com/mykola-lysenko/uml-veristat/pull/35).
-After validating LLVM 23.1.8, advance bpf-next separately. Keep the
-toolchain fixed while porting the UML patches and reviewing the runtime
-comparison against September.
+The [pahole](https://github.com/mykola-lysenko/uml-veristat/pull/35),
+[timer](https://github.com/mykola-lysenko/uml-veristat/pull/36) and
+[LLVM](https://github.com/mykola-lysenko/uml-veristat/pull/37) changes
+merged before the December kernel port.
 
-Then continue the upstream preparation queue.
-
-1. Prepare selftests dependency/signing-key fixes `0023/0024`, cpumask
-   single-CPU handling `0026`, and UML nofault checking `0025` for upstream
-   review. Check current upstream applicability and native validation first;
-   preparation does not imply these patches have been submitted.
+1. Review the arena address-space cast and timer retry changes with
+   upstream. Recheck cpumask single-CPU handling (`0026`) and UML nofault
+   checking (`0025`) against current sources. The upstream build now
+   covers the skeleton and signing dependencies from `0023/0024`.
 2. Classify the remaining failures by failing subtest and observed cause.
    Prioritize correctness bugs and small environment fixes; track larger
    architecture capabilities separately.

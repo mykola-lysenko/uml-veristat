@@ -1,0 +1,30 @@
+From cd2610b8538abc0df6777df92db789468bd41ea1 Mon Sep 17 00:00:00 2001
+From: Mykola Lysenko <nickolay.lysenko@gmail.com>
+Date: Fri, 25 Dec 2026 07:55:29 -0700
+Subject: [PATCH] selftests/bpf: restore arena cast for the asm htab test
+
+The forced-assembly build uses ordinary C pointers for arena globals.
+Without the explicit address-space cast, the verifier sees the store
+to arr[i] as a scalar dereference and rejects arena_htab_asm. Keep
+the cast next to the htab initialization. It expands to a no-op when
+the compiler provides arena address-space support.
+Signed-off-by: Mykola Lysenko <nickolay.lysenko@gmail.com>
+---
+ tools/testing/selftests/bpf/progs/arena_htab.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/tools/testing/selftests/bpf/progs/arena_htab.c b/tools/testing/selftests/bpf/progs/arena_htab.c
+index 5c04a81b5..dad5a0915 100644
+--- a/tools/testing/selftests/bpf/progs/arena_htab.c
++++ b/tools/testing/selftests/bpf/progs/arena_htab.c
+@@ -33,6 +33,7 @@ int arena_htab_llvm(void *ctx)
+ 	htab = bpf_alloc(sizeof(*htab));
+ 	cast_kern(htab);
+ 	htab_init(htab);
++	cast_kern(arr);
+ 
+ 	/* first run. No old elems in the table */
+ 	for (i = zero; i < 100000 && can_loop; i++) {
+-- 
+2.43.0
+

@@ -1,4 +1,4 @@
-From b229578e349483c36c08e677baf9dcb83408fef2 Mon Sep 17 00:00:00 2001
+From 3acd1ad84e7a789977f8b5fc1672e8704edbdc1d Mon Sep 17 00:00:00 2001
 From: Mykola Lysenko <mykolal@meta.com>
 Date: Sat, 25 Jul 2026 20:23:46 -0700
 Subject: [PATCH] um: x86: add DYNAMIC_FTRACE with direct calls for BPF
@@ -59,7 +59,7 @@ Signed-off-by: Mykola Lysenko <mykolal@meta.com>
  create mode 100644 arch/x86/um/ftrace_64.S
 
 diff --git a/arch/um/Makefile b/arch/um/Makefile
-index 937639edc..94d8b1628 100644
+index f82caa406..f1a7dd808 100644
 --- a/arch/um/Makefile
 +++ b/arch/um/Makefile
 @@ -31,7 +31,12 @@ ifneq ($(filter $(SUBARCH),x86 x86_64 i386),)
@@ -76,7 +76,7 @@ index 937639edc..94d8b1628 100644
  endif
  
  HOST_DIR := arch/$(HEADER_ARCH)
-@@ -66,7 +71,8 @@ KBUILD_RUSTFLAGS += -Crelocation-model=pie
+@@ -64,7 +69,8 @@ KBUILD_CFLAGS += $(CFLAGS) $(CFLAGS-y) -D__arch_um__ \
  
  KBUILD_AFLAGS += $(ARCH_INCLUDE)
  
@@ -99,10 +99,10 @@ index 8fdc0bd9a..c3586d562 100644
  generic-y += irq_regs.h
  generic-y += irq_work.h
 diff --git a/arch/um/include/asm/pgtable.h b/arch/um/include/asm/pgtable.h
-index 88ea84343..4a72c7918 100644
+index 6304026a2..cd53a6474 100644
 --- a/arch/um/include/asm/pgtable.h
 +++ b/arch/um/include/asm/pgtable.h
-@@ -49,8 +49,19 @@ extern pgd_t swapper_pg_dir[PTRS_PER_PGD];
+@@ -50,8 +50,19 @@ extern pgd_t swapper_pg_dir[PTRS_PER_PGD];
  #define VMALLOC_OFFSET	(__va_space)
  #define VMALLOC_START	((high_physmem + VMALLOC_OFFSET) & ~(VMALLOC_OFFSET-1))
  #define VMALLOC_END	(TASK_SIZE-2*PAGE_SIZE)
@@ -125,12 +125,12 @@ index 88ea84343..4a72c7918 100644
  #define _PAGE_TABLE	(_PAGE_PRESENT | _PAGE_RW | _PAGE_USER | _PAGE_ACCESSED | _PAGE_DIRTY)
  #define _KERNPG_TABLE	(_PAGE_PRESENT | _PAGE_RW | _PAGE_ACCESSED | _PAGE_DIRTY)
 diff --git a/arch/um/kernel/Makefile b/arch/um/kernel/Makefile
-index be60bc451..6ae80e402 100644
+index b087b4278..99c6835e5 100644
 --- a/arch/um/kernel/Makefile
 +++ b/arch/um/kernel/Makefile
-@@ -20,6 +20,10 @@ obj-y = config.o exec.o exitcode.o irq.o ksyms.o mem.o \
- 	um_arch.o umid.o kmsg_dump.o capflags.o skas/
- obj-y += load_file.o
+@@ -24,6 +24,10 @@ ifneq ($(CONFIG_MMU),y)
+ obj-y += trap-nommu.o
+ endif
  
 +obj-$(CONFIG_DYNAMIC_FTRACE) += ftrace.o
 +# Never trace the code that performs the patching itself.
@@ -262,10 +262,10 @@ index 000000000..309246cf6
 +	return ftrace_poke(ip, NULL, new);
 +}
 diff --git a/arch/um/kernel/mem.c b/arch/um/kernel/mem.c
-index 1eef0e42e..cdb026694 100644
+index 2219827ac..33e27a597 100644
 --- a/arch/um/kernel/mem.c
 +++ b/arch/um/kernel/mem.c
-@@ -10,6 +10,8 @@
+@@ -9,6 +9,8 @@
  #include <linux/swap.h>
  #include <linux/slab.h>
  #include <linux/init.h>
@@ -274,7 +274,7 @@ index 1eef0e42e..cdb026694 100644
  #include <asm/sections.h>
  #include <asm/page.h>
  #include <asm/pgalloc.h>
-@@ -137,3 +139,37 @@ void mark_rodata_ro(void)
+@@ -108,3 +110,37 @@ void mark_rodata_ro(void)
  
  	os_protect_memory((void *)rodata_start, rodata_end - rodata_start, 1, 0, 0);
  }
@@ -313,10 +313,10 @@ index 1eef0e42e..cdb026694 100644
 +}
 +#endif
 diff --git a/arch/um/kernel/trap.c b/arch/um/kernel/trap.c
-index 177615820..dc8847ec1 100644
+index ab60bab8d..1ccae0e6d 100644
 --- a/arch/um/kernel/trap.c
 +++ b/arch/um/kernel/trap.c
-@@ -316,7 +316,8 @@ unsigned long segv(struct faultinfo fi, unsigned long ip, int is_user,
+@@ -97,7 +97,8 @@ unsigned long segv(struct faultinfo fi, unsigned long ip, int is_user,
  	if (!is_user && regs)
  		current->thread.segv_regs = container_of(regs, struct pt_regs, regs);
  
@@ -344,7 +344,7 @@ index 7b617d450..4c86b1cc7 100644
  config 64BIT
  	bool "64-bit kernel" if "$(SUBARCH)" = "x86"
 diff --git a/arch/x86/um/Makefile b/arch/x86/um/Makefile
-index 8bfac9ce8..76a4e37a1 100644
+index e5f394070..9de2d2cc0 100644
 --- a/arch/x86/um/Makefile
 +++ b/arch/x86/um/Makefile
 @@ -27,6 +27,7 @@ subarch-y += ../kernel/sys_ia32.o

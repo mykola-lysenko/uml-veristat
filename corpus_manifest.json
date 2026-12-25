@@ -1,12 +1,16 @@
 {
   "expected_negative_files": [
+    "arena_data_ptrs_fail.bpf.o",
     "bad_struct_ops.bpf.o",
     "struct_ops_autocreate.bpf.o",
+    "test_ksyms_strong_typeless.bpf.o",
     "test_pinning_invalid.bpf.o",
     "uptr_map_failure.bpf.o",
     "wakeup_source_fail.bpf.o"
   ],
   "fixture_only_files": [
+    "linked_arena1.bpf.o",
+    "linked_arena2.bpf.o",
     "linked_funcs1.bpf.o",
     "linked_funcs2.bpf.o",
     "linked_maps1.bpf.o",
@@ -27,14 +31,14 @@
         "skipped_programs": 0
       },
       "minimum_metrics": {
-        "input_files": 850,
-        "standalone_input_files": 840,
-        "processed_files": 860,
-        "processed_programs": 4300,
-        "success_rows": 2200
+        "input_files": 1150,
+        "standalone_input_files": 1120,
+        "processed_files": 1100,
+        "processed_programs": 7900,
+        "success_rows": 5450
       },
       "maximum_metrics": {
-        "failure_rows": 2300
+        "failure_rows": 2550
       },
       "expected_failed_process": {
         "bpf_smc.bpf.o": {
@@ -56,6 +60,10 @@
         "test_wakeup_source.bpf.o": {
           "errno": -22,
           "reason": "libbpf cannot resolve bpf_wakeup_sources_get_head from the current UML kernel BTF; the selftest skips when that kfunc is unavailable"
+        },
+        "plain_c_test_wakeup_source.bpf.o": {
+          "errno": -22,
+          "reason": "The plain C variant needs the same unavailable bpf_wakeup_sources_get_head kfunc as test_wakeup_source."
         }
       },
       "allowed_failed_process": {
@@ -81,18 +89,18 @@
     },
     "all": {
       "expected_metrics": {
-        "skipped_files": 3,
+        "skipped_files": 9,
         "skipped_programs": 0
       },
       "minimum_metrics": {
-        "input_files": 2700,
-        "standalone_input_files": 2680,
-        "processed_files": 2700,
-        "processed_programs": 13000,
-        "success_rows": 7000
+        "input_files": 3450,
+        "standalone_input_files": 3360,
+        "processed_files": 3300,
+        "processed_programs": 23700,
+        "success_rows": 16350
       },
       "maximum_metrics": {
-        "failure_rows": 6600
+        "failure_rows": 7650
       },
       "expected_failed_process": {
         "bpf_smc.bpf.o": {
@@ -114,12 +122,30 @@
         "test_wakeup_source.bpf.o": {
           "errno": -22,
           "reason": "libbpf cannot resolve bpf_wakeup_sources_get_head from the current UML kernel BTF; the selftest skips when that kfunc is unavailable"
+        },
+        "plain_c_test_wakeup_source.bpf.o": {
+          "errno": -22,
+          "reason": "The plain C variant needs the same unavailable bpf_wakeup_sources_get_head kfunc as test_wakeup_source."
         }
       },
       "expected_failed_open": {
         "test_sk_assign.bpf.o": {
           "errno": -95,
           "reason": "libbpf v1 refuses the legacy SEC(\"maps\") iproute2 object; test_sk_assign_libbpf.bpf.o is the standalone libbpf variant"
+        },
+        "tracing_multi_session_attach.bpf.o": {
+          "errno": -2,
+          "reason": "new upstream fsession.multi section type; libbpf cannot resolve the fsession attach type without fprobe/ftrace support, which UML lacks"
+        },
+        "test_usdt_multispec.bpf.o": {
+          "errno": -2,
+          "reason": "USDT spec resolution requires uprobe support, which UML lacks; newly in-corpus since the __UML_PT_REGS__ layout fix let the object compile"
+        }
+      },
+      "allowed_failed_process": {
+        "xfrm_info.bpf.o": {
+          "errno": -22,
+          "reason": "current bpf-next object can require backend support or setup beyond the current UML verification stack"
         }
       }
     }
@@ -141,11 +167,11 @@
     "expected_metrics": {
       "input_files": 11,
       "processed_files": 11,
-      "processed_programs": 67,
+      "processed_programs": 81,
       "skipped_files": 0,
       "skipped_programs": 0,
-      "success_rows": 64,
-      "failure_rows": 3
+      "success_rows": 70,
+      "failure_rows": 11
     },
     "expected_failed_process": {},
     "expected_failed_open": {},
@@ -159,6 +185,30 @@
         },
         "mixed_arena_stack_atomic": {
           "reason": "expected-negative verifier case: the same atomic instruction is used with arena and stack pointers"
+        },
+        "access_through_number": {
+          "reason": "The test dereferences a scalar after the arena pointer type has been lost."
+        },
+        "arena_pointer_becomes_a_number": {
+          "reason": "The test dereferences a scalar after the arena pointer type has been lost."
+        },
+        "arena_ptr_plus_constant": {
+          "reason": "The verifier must account for 32-bit arena arithmetic when checking the map value offset."
+        },
+        "arena_ptr_plus_constant_on_two_paths": {
+          "reason": "The verifier must account for 32-bit arena arithmetic when checking the map value offset."
+        },
+        "arena_ptr_plus_constant_shifted": {
+          "reason": "The verifier must account for 32-bit arena arithmetic when checking the map value offset."
+        },
+        "arena_ptr_times_constant": {
+          "reason": "The verifier must account for 32-bit arena arithmetic when checking the map value offset."
+        },
+        "mixed_arena_scalar_alu64_arena_first": {
+          "reason": "The same ALU64 instruction cannot operate on both arena pointers and scalars."
+        },
+        "mixed_arena_scalar_alu64_scalar_first": {
+          "reason": "The same ALU64 instruction cannot operate on both arena pointers and scalars."
         }
       }
     }
