@@ -1,0 +1,102 @@
+{
+  "selftests": {
+    "objects": 3026,
+    "reference_executable_sections": 6233,
+    "candidate_executable_sections": 6233,
+    "changed_code": {}
+  },
+  "libarena": {
+    "objects": 30,
+    "reference_executable_sections": 50,
+    "candidate_executable_sections": 50,
+    "changed_code": {}
+  },
+  "host_test_objects": 1346,
+  "verdicts": {
+    "reference": {
+      "count": 5046,
+      "distinct": 5046,
+      "sorted_sha256": "be100ee32b962b5eed390e9a762e1678443727654a7afcc54f2797c5a88988d9"
+    },
+    "candidate": {
+      "count": 5046,
+      "distinct": 5046,
+      "sorted_sha256": "be100ee32b962b5eed390e9a762e1678443727654a7afcc54f2797c5a88988d9"
+    }
+  },
+  "file_errors": {
+    "reference": {
+      "count": 8,
+      "distinct": 8,
+      "sorted_sha256": "7bbf1458958bf826728465ea40f6523f2d085a6894a92a778955b53354d6ede2"
+    },
+    "candidate": {
+      "count": 8,
+      "distinct": 8,
+      "sorted_sha256": "7bbf1458958bf826728465ea40f6523f2d085a6894a92a778955b53354d6ede2"
+    }
+  },
+  "unpacked_package_matches": true,
+  "kernel_tree": "3ad86cd8e18a1678d359cf24532a3a3d3e82b1b8",
+  "llvm_build_ids": {
+    "23.1.0": "5708b0d1587288ed2f76f55555ba45a7219a49805efa9983485ad9d92d798078",
+    "23.1.8": "c51ef856055af6e1951c207cdd3e0cb7364ace8886a5f09f61b66e12f8776933"
+  },
+  "skips_per_flavor": {
+    "SKIP-BPF": [
+      "dmabuf_iter.bpf.o",
+      "kprobe_write_ctx.bpf.o",
+      "test_uprobe.bpf.o",
+      "test_usdt.bpf.o"
+    ],
+    "SKIP-SKEL": [
+      "dmabuf_iter.skel.h",
+      "kprobe_write_ctx.skel.h",
+      "test_uprobe.skel.h",
+      "test_usdt.skel.h"
+    ],
+    "SKIP-TEST": [
+      "attach_probe.test.o",
+      "dmabuf_iter.test.o",
+      "kprobe_multi_test.test.o",
+      "uprobe.test.o",
+      "uprobe_syscall.test.o",
+      "usdt.test.o"
+    ]
+  },
+  "runtime": {
+    "baseline": "2026-09-07-1b7415bf7-llvm23-gate.json",
+    "parent_count": 767,
+    "status_changes": {
+      "sk_bypass_prot_mem": [
+        "OK",
+        "FAIL"
+      ]
+    },
+    "standalone_retry": {
+      "sk_bypass_prot_mem": "OK"
+    },
+    "counts": {
+      "OK": 628,
+      "SKIP": 80,
+      "FAIL": 59
+    },
+    "timer_chunk_seconds": 70.8,
+    "baseline_subtests": {
+      "count": 6672,
+      "distinct": 6672,
+      "sorted_sha256": "fcf3d38571c20c604aeaa4ccc8ec4375a265a0d9d621024b5d713ae0320f9295"
+    },
+    "candidate_subtests": {
+      "count": 6672,
+      "distinct": 6672,
+      "sorted_sha256": "271c0494989260e2a401ca4d76bc4622908dea5c49e7c57181da442e59869931"
+    },
+    "only_in_reference": [
+      "sk_bypass_prot_mem/TCPv6:OK"
+    ],
+    "only_in_candidate": [
+      "sk_bypass_prot_mem/TCPv6:FAIL"
+    ]
+  }
+}

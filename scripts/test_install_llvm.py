@@ -12,8 +12,8 @@ import unittest
 
 
 INSTALLER = Path(__file__).resolve().with_name("install_llvm.sh")
-RELEASE = "llvmorg-23.1.0"
-ARCHIVE = "LLVM-23.1.0-Linux-X64.tar.xz"
+RELEASE = (INSTALLER.parents[1] / "llvm-release").read_text().strip()
+ARCHIVE = f"LLVM-{RELEASE.removeprefix('llvmorg-')}-Linux-X64.tar.xz"
 
 
 class InstallerFailures(unittest.TestCase):
@@ -77,16 +77,22 @@ pathlib.Path(sys.argv[sys.argv.index('-o') + 1]).write_bytes((root/'release.json
         (self.work / ARCHIVE).write_bytes(b"damaged archive")
         self.reject("checksum mismatch")
 
-    def test_wrong_compiler_version_preserves_installation(self):
+    def reject_compiler_version(self, version):
         archive = self.work / ARCHIVE
         with tarfile.open(archive, "w:xz") as tar:
             for tool in ("clang", "llc", "llvm-config", "llvm-strip", "llvm-objcopy"):
-                data = b"#!/bin/sh\necho 22.1.8\n"
+                data = f"#!/bin/sh\necho {version}\n".encode()
                 member = tarfile.TarInfo("llvm/bin/" + tool)
                 member.size, member.mode = len(data), 0o755
                 tar.addfile(member, io.BytesIO(data))
         self.metadata(digest=hashlib.sha256(archive.read_bytes()).hexdigest())
         self.reject("existing installation preserved")
+
+    def test_wrong_compiler_version_preserves_installation(self):
+        self.reject_compiler_version("22.1.8")
+
+    def test_previous_pin_preserves_installation(self):
+        self.reject_compiler_version("23.1.0")
 
 
 if __name__ == "__main__":

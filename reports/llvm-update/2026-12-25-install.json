@@ -1,0 +1,8 @@
+{
+  "release": "llvmorg-23.1.8",
+  "archive_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/LLVM-23.1.8-Linux-X64.tar.xz",
+  "archive_sha256": "086f7f95f2273575072ad9adaabb5336eaa81ea3a9636543c08ef956de4e3d9e",
+  "archive_digest_verified": true,
+  "clang_version": "clang version 23.1.8 (https://github.com/llvm/llvm-project 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3)",
+  "commit": "8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3"
+}

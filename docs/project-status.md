@@ -1,10 +1,15 @@
-# Project status — 2026-12-24
+# Project status — 2026-12-25
 
 `uml-veristat` runs BPF verification in a rootless UML guest;
 `uml-test-progs` runs the runtime selftests against the same kernel.
 The kernel, pahole, and LLVM advances are separate validated changes.
 
-## December pahole update
+## December toolchain
+
+Local builds and CI select [LLVM 23.1.8](../llvm-release). The
+[compiler comparison](../reports/llvm-update/2026-12-25.md) uses
+Linux 7.3-rc2 and the 31 patches on `master` after the
+[timer fixes](../reports/timer-investigation/2026-12-24.md).
 
 The [pahole comparison](../reports/pahole-update/2026-12-24.md) covers
 the move to upstream `23e59e8f` (v1.32) with the kernel and LLVM unchanged.
@@ -20,7 +25,7 @@ Upstream pahole `416753b4` fixes the wide-scalar BTF issue without the
 retired local workaround. Its isolated LLVM 22 comparison preserved every
 recorded test status: 623 OK / 58 FAIL / 86 SKIP.
 
-LLVM **23.1.0** is now selected by `llvm-release` for local builds and CI.
+LLVM **23.1.0** was the compiler used for the September baseline.
 Its full sweep records **629 OK / 58 FAIL / 80 SKIP / 0 NORESULT**, with
 31 chunks and zero host timeouts. Six previously skipped stack-argument
 and aggregate-return tests pass; no pass is lost. The standalone corpus
@@ -108,19 +113,16 @@ Explicit compiler comparisons can override `LLVM_RELEASE_TAG` and
 
 ## Next work, in order
 
-The kernel advancement is committed and pushed in [PR #32](https://github.com/mykola-lysenko/uml-veristat/pull/32).
-All eight checks pass at `49cab17`: [full runtime gate](https://github.com/mykola-lysenko/uml-veristat/actions/runs/34144378371),
-[package build](https://github.com/mykola-lysenko/uml-veristat/actions/runs/34144376025),
-and [all five distro builds](https://github.com/mykola-lysenko/uml-veristat/actions/runs/34144378379).
-The pahole advancement and signing-key race fix are pushed in
-[PR #33](https://github.com/mykola-lysenko/uml-veristat/pull/33), stacked on
-#32. All eight checks pass at `9e2e050`, including the full runtime gate
-and five distro builds. LLVM follows on `advance-llvm-20260907`, preserving the LLVM 22
-reference results. Each branch has independent validation; the LLVM
-report records the distinction between the local measured source tree
-and the subsequent Makefile-only signing-key fix.
+The September [kernel](https://github.com/mykola-lysenko/uml-veristat/pull/32),
+[pahole](https://github.com/mykola-lysenko/uml-veristat/pull/33) and
+[LLVM](https://github.com/mykola-lysenko/uml-veristat/pull/34) updates merged,
+followed by the [timer fixes](https://github.com/mykola-lysenko/uml-veristat/pull/36)
+and [December pahole update](https://github.com/mykola-lysenko/uml-veristat/pull/35).
+After validating LLVM 23.1.8, advance bpf-next separately. Keep the
+toolchain fixed while porting the UML patches and reviewing the runtime
+comparison against September.
 
-After those dependency updates, continue this upstream preparation queue:
+Then continue the upstream preparation queue.
 
 1. Prepare selftests dependency/signing-key fixes `0023/0024`, cpumask
    single-CPU handling `0026`, and UML nofault checking `0025` for upstream

@@ -1,0 +1,43 @@
+Official archive matches 086f7f95f2273575072ad9adaabb5336eaa81ea3a9636543c08ef956de4e3d9e
+llvm-install-23.1.0
+clang 0 clang version 23.1.0 (https://github.com/llvm/llvm-project ea7d852a70e8bdfaf601d6626a760f9771b2c4b4)
+llc 0 LLVM (http://llvm.org/):
+llvm-config 0 23.1.0
+llvm-strip 0 llvm-strip, compatible with GNU strip
+llvm-objcopy 0 llvm-objcopy, compatible with GNU objcopy
+ld.lld 127 .../bin/ld.lld: error while loading shared libraries: libicui18n.so.70: cannot open shared object file: No such file or directory
+Stack arguments enabled
+llvm-install-23.1.8
+clang 0 clang version 23.1.8 (https://github.com/llvm/llvm-project 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3)
+llc 0 LLVM (http://llvm.org/):
+llvm-config 0 23.1.8
+llvm-strip 0 llvm-strip, compatible with GNU strip
+llvm-objcopy 0 llvm-objcopy, compatible with GNU objcopy
+ld.lld 0 LLD 23.1.8 (https://github.com/llvm/llvm-project 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3) (compatible with GNU linkers)
+Stack arguments enabled
+
+Selftest make arguments
+CLANG=.build/llvm-install-23.1.8/bin/clang
+LLC=.build/llvm-install-23.1.8/bin/llc
+LD=.build/llvm-install-23.1.8/bin/ld.lld
+LLD=.build/llvm-install-23.1.8/bin/ld.lld
+
+test_api_failure_does_not_query_latest (__main__.InstallerFailures.test_api_failure_does_not_query_latest) ... ok
+test_corrupt_cached_archive_preserves_installation (__main__.InstallerFailures.test_corrupt_cached_archive_preserves_installation) ... ok
+test_previous_pin_preserves_installation (__main__.InstallerFailures.test_previous_pin_preserves_installation) ... ok
+test_wrong_compiler_version_preserves_installation (__main__.InstallerFailures.test_wrong_compiler_version_preserves_installation) ... ok
+test_wrong_release_response_is_rejected (__main__.InstallerFailures.test_wrong_release_response_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.838s
+
+OK
+
+Unpacked archive checksums
+linux: OK
+veristat: OK
+uml-veristat: OK
+kernel.config: OK
+bpf_testmod.ko: OK
+bpf_test_modorder_x.ko: OK
+bpf_test_modorder_y.ko: OK
