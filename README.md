@@ -127,12 +127,12 @@ up, and exposes the BPF selftest modules from the selftests output directory so
 
 ## Kernel Patches
 
-`build.sh` applies 29 patches from three folders, in order:
+`build.sh` applies 31 patches in the following order.
 
 | Folder | Patches | Purpose |
 |--------|---------|---------|
 | [`patches/uml-veristat/`](patches/uml-veristat/) | 11 | UML kernel, JIT, perf, tracing, irq_work, and nofault support |
-| [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 13 | Runtime support, libbpf compatibility, and selftest fixes including cpumask |
+| [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 15 | Runtime support, libbpf compatibility, cpumask and [timer selftests](reports/timer-investigation/2026-12-24.md) |
 | [`patches/test-coverage/`](patches/test-coverage/) | 5 | Program-iterator coverage, build dependency fixes, and optional gcov instrumentation |
 
 All three folders participate in normal builds. The gcov markers only enable
