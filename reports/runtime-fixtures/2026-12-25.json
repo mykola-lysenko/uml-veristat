@@ -1,0 +1,130 @@
+{
+  "control": "2026-12-25-204d9a620-gate.json",
+  "fixtures": "2026-12-25-204d9a620-fixtures-gate.json",
+  "tests": {
+    "before": 899,
+    "after": 899,
+    "diff": {
+      "FAIL -> OK": [
+        "bpf_mod_race",
+        "cgroup_xattr",
+        "ksock_lsm",
+        "ksock_lsm_verifier",
+        "libbpf_probe_prog_types",
+        "link_create_log",
+        "lsm_cgroup",
+        "lsm_inode_init_xattr",
+        "setget_sockopt",
+        "sock_xattr",
+        "struct_ops_no_cfi",
+        "task_local_storage",
+        "tc_tunnel",
+        "test_bpffs",
+        "test_local_storage",
+        "tramp_prog_detach",
+        "tunnel",
+        "verifier_lsm",
+        "verifier_precision",
+        "verifier_set_retval"
+      ],
+      "SKIP -> OK": [
+        "fs_kfuncs"
+      ]
+    }
+  },
+  "cases": {
+    "before": 9272,
+    "after": 9272,
+    "diff": {
+      "FAIL -> OK": [
+        "bpf_mod_race/kfunc (kfunc_btf_tab UAF)",
+        "bpf_mod_race/ksym (used_btfs UAF)",
+        "cgroup_xattr/trusted_cgroup_ptr_non_sleepable",
+        "cgroup_xattr/trusted_cgroup_ptr_sleepable",
+        "cgroup_xattr/use_bpf_cgroup_ancestor",
+        "cgroup_xattr/use_css_iter_non_sleepable",
+        "cgroup_xattr/use_css_iter_sleepable_missing_rcu_lock",
+        "cgroup_xattr/use_css_iter_sleepable_with_rcu_lock",
+        "ksock_lsm_verifier/bpf_ksock_send is rejected from socket_sendmsg LSM hook",
+        "ksock_lsm_verifier/bpf_ksock_sendto is rejected from socket_sendmsg LSM hook",
+        "libbpf_probe_prog_types/BPF_PROG_TYPE_LIRC_MODE2",
+        "link_create_log/invalid_prog_type",
+        "lsm_cgroup/functional",
+        "lsm_cgroup/retval",
+        "lsm_inode_init_xattr/inherit_from_parent",
+        "lsm_inode_init_xattr/init_labels",
+        "lsm_inode_init_xattr/refused_claims",
+        "lsm_inode_init_xattr/shared_budget",
+        "lsm_inode_init_xattr/value_shapes",
+        "sock_xattr/read_sock_xattr",
+        "sock_xattr/trusted_sock_ptr_non_sleepable",
+        "sock_xattr/trusted_sock_ptr_sleepable",
+        "struct_ops_no_cfi/load_bpf_test_no_cfi",
+        "tc_tunnel/sit_none",
+        "tramp_prog_detach/fentry",
+        "tramp_prog_detach/fentry_fexit",
+        "tramp_prog_detach/fexit",
+        "tunnel/xfrm_tunnel",
+        "verifier_lsm/lsm bpf prog with bool retval. test 1",
+        "verifier_lsm/lsm bpf prog with bool retval. test 2",
+        "verifier_lsm/lsm bpf prog with bool retval. test 3",
+        "verifier_lsm/lsm bpf prog with bool retval. test 4",
+        "verifier_precision/bpf_neg_2",
+        "verifier_precision/bpf_neg_3",
+        "verifier_precision/bpf_neg_4",
+        "verifier_precision/bpf_neg_5",
+        "verifier_set_retval/lsm_cgroup bpf_set_retval invalid negative value",
+        "verifier_set_retval/lsm_cgroup bpf_set_retval invalid positive value",
+        "verifier_set_retval/lsm_cgroup bpf_set_retval success",
+        "verifier_set_retval/lsm_cgroup bpf_set_retval valid errno"
+      ],
+      "SKIP -> OK": [
+        "fs_kfuncs/security_bpf_xattr",
+        "fs_kfuncs/security_bpf_xattr_error",
+        "fs_kfuncs/security_selinux_xattr_error",
+        "fs_kfuncs/set_remove_xattr",
+        "fs_kfuncs/user_xattr"
+      ],
+      "FAIL -> SKIP": [
+        "task_local_storage/nodeadlock"
+      ]
+    }
+  },
+  "standalone": {
+    "before": 8099,
+    "after": 8099,
+    "diff": {
+      "failure -> success": [
+        "bench_local_storage_create.bpf.o/socket_post_create",
+        "cgroup_read_xattr.bpf.o/trusted_cgroup_ptr_non_sleepable",
+        "cgroup_read_xattr.bpf.o/trusted_cgroup_ptr_sleepable",
+        "cgroup_read_xattr.bpf.o/use_bpf_cgroup_ancestor",
+        "cgroup_read_xattr.bpf.o/use_css_iter_non_sleepable",
+        "cgroup_read_xattr.bpf.o/use_css_iter_sleepable_with_rcu_lock",
+        "ksock_lsm.bpf.o/ksock_socket_bind",
+        "lirc_mode2.bpf.o/bpf_decoder",
+        "local_storage.bpf.o/socket_bind",
+        "local_storage.bpf.o/socket_post_create",
+        "lsm_cgroup.bpf.o/socket_alloc",
+        "lsm_cgroup.bpf.o/socket_bind",
+        "lsm_cgroup.bpf.o/socket_bind2",
+        "lsm_cgroup.bpf.o/socket_clone",
+        "lsm_cgroup.bpf.o/socket_first",
+        "lsm_cgroup.bpf.o/socket_post_create",
+        "lsm_cgroup.bpf.o/socket_post_create2",
+        "lsm_cgroup.bpf.o/socket_second",
+        "setget_sockopt.bpf.o/socket_post_create",
+        "sock_read_xattr.bpf.o/read_sock_xattr",
+        "sock_read_xattr.bpf.o/trusted_sock_ptr_non_sleepable",
+        "sock_read_xattr.bpf.o/trusted_sock_ptr_sleepable",
+        "task_storage_nodeadlock.bpf.o/socket_post_create",
+        "verifier_lsm.bpf.o/bool_retval_test1",
+        "verifier_lsm.bpf.o/bool_retval_test2",
+        "verifier_precision.bpf.o/bpf_neg_2",
+        "verifier_precision.bpf.o/bpf_neg_4",
+        "verifier_set_retval.bpf.o/lsm_cgroup_set_retval_negative_valid",
+        "verifier_set_retval.bpf.o/lsm_cgroup_set_retval_zero_valid"
+      ]
+    }
+  }
+}

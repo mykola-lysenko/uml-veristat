@@ -105,7 +105,9 @@ jobs:
           fi
 
           python3 scripts/check_expectations.py
-          ./uml-test-progs -j1 --watchdog-timeout=120 -t tracing_struct
+          # Exercise the host build under /tmp and the guest's writable tmpfs.
+          ./uml-test-progs -j1 --watchdog-timeout=120 \
+            -t tracing_struct,struct_ops_no_cfi,lsm_cgroup
 
           echo "linux dependencies:"
           ldd "$HOME/.local/share/uml-veristat/linux" || true

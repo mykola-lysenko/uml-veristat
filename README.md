@@ -10,8 +10,10 @@ The [project status and roadmap](docs/project-status.md) records the kernel
 pin, validation evidence, supported capabilities, and next work.
 The December kernel pin [`204d9a620`](bpf-next-commit) reports Linux
 7.4.0 and includes changes from the 7.5 merge window. The
-[runtime baseline](reports/selftests-baseline/2026-12-25-204d9a620-gate.md)
-records **761 OK / 65 FAIL / 73 SKIP / 0 NORESULT**. The
+[runtime baseline](reports/selftests-baseline/2026-12-25-204d9a620-fixtures-gate.md)
+records **782 OK / 45 FAIL / 72 SKIP / 0 NORESULT**. The
+[fixture comparison](reports/runtime-fixtures/2026-12-25.md) explains
+how 20 failures and one skip became passes. The
 [kernel comparison](reports/bpf-next-2026-12-25.md) explains changes in
 coverage, the remaining failures and the updated patch stack.
 
@@ -120,18 +122,26 @@ kernel. It is intended for runtime triage and baseline collection, while
 ./uml-test-progs -j1 --watchdog-timeout=60 -t arena
 ```
 
-The runner mounts bpffs, cgroup2, and debugfs when available, brings loopback
-up, and exposes the BPF selftest modules from the selftests output directory so
-`test_progs` can load them through its normal helper path.
+The runner mounts bpffs, cgroup2 and debugfs when available and brings
+loopback up with the host's `ip` command. If you use `SKIP_DEP_INSTALL=1`,
+install `iproute2` (`iproute` on Fedora and Rocky Linux) on the host.
+Each guest gets a fresh `/tmp` on tmpfs so tests can set
+extended attributes. If the build or an explicit input lives under the
+host's `/tmp`, the runner links its top-level entry into the guest.
+
+The build places `bpf_test_no_cfi.ko` beside `test_progs` for
+`struct_ops_no_cfi` to load and unload. The standalone verifier still
+autoloads and packages only `bpf_testmod.ko` and the two module-order
+fixtures.
 
 ## Kernel Patches
 
-`build.sh` applies 30 patches in the following order.
+`build.sh` applies 31 patches in the following order.
 
 | Folder | Patches | Purpose |
 |--------|---------|---------|
 | [`patches/uml-veristat/`](patches/uml-veristat/) | 10 | UML kernel, JIT, tracing, irq_work, and nofault support |
-| [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 17 | Runtime support, libbpf compatibility, cpumask, arena and timer selftests |
+| [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 18 | Runtime support, libbpf compatibility, cpumask, arena, timer and task storage selftests |
 | [`patches/test-coverage/`](patches/test-coverage/) | 3 | Program-iterator coverage, build dependency fixes, and optional gcov instrumentation |
 
 All three folders participate in normal builds. The gcov markers only enable

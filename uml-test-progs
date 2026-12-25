@@ -204,6 +204,23 @@ if [ -n "${MODULE_LIST}" ]; then
     done
 fi
 
+# Preserve explicit inputs under /tmp, including the distro CI build tree.
+# Link just their top-level entries into the guest's otherwise empty tmpfs.
+TMP_LINKS=""
+read -r -a TMP_INPUTS <<< "${MODULE_LIST} ${UML_TEST_PROGS_PREFIX:-}"
+for path in "${SELFTESTS_DIR}" "${TMP_INPUTS[@]}" "${TEST_PROGS_ARGS[@]}"; do
+    case "${path}" in
+        /tmp/*)
+            entry=${path#/tmp/}
+            entry=${entry%%/*}
+            case "${entry}" in ""|.|..) continue ;; esac
+            [ -e "/tmp/${entry}" ] || continue
+            printf -v link 'ln -sfn /run/host-tmp/%q /tmp/%q\n' "${entry}" "${entry}"
+            TMP_LINKS+="${link}"
+            ;;
+    esac
+done
+
 cat > "${INIT_SCRIPT}" << INIT_EOF
 #!/bin/sh
 # The kernel exec's init with only HOME and TERM in the environment, so
@@ -238,19 +255,31 @@ if [ "${GDB_WAIT}" = "1" ]; then
     done
 fi
 
-cd ${SELFTESTS_DIR}
-if command -v stdbuf >/dev/null 2>&1; then
-    stdbuf -oL -eL ${TEST_PROGS_CMD} > ${OUTPUT_FILE} 2>&1
-else
-    ${TEST_PROGS_CMD} > ${OUTPUT_FILE} 2>&1
-fi
+# Keep the host output and status files reachable through init's cwd even
+# after mounting over /tmp. hostfs lacks the xattrs used by lsm_cgroup.
+cd "${TMPDIR_UML}" || exit 1
+(
+    set -e
+    if [ -n "${TMP_LINKS:+yes}" ]; then
+        mkdir /run/host-tmp
+        mount --bind /tmp /run/host-tmp
+    fi
+    mount -t tmpfs -o mode=1777 tmpfs /tmp
+    ${TMP_LINKS}
+    cd "${SELFTESTS_DIR}"
+    if command -v stdbuf >/dev/null 2>&1; then
+        stdbuf -oL -eL ${TEST_PROGS_CMD}
+    else
+        ${TEST_PROGS_CMD}
+    fi
+) > output 2>&1
 rc=\$?
 if [ "\${rc}" -ne 0 ]; then
     {
         echo
         echo "===== dmesg tail ====="
         dmesg | tail -200
-    } >> ${OUTPUT_FILE} 2>&1 || true
+    } >> output 2>&1 || true
 fi
 if [ "${KMEMLEAK}" = "1" ] && [ -e /sys/kernel/debug/kmemleak ]; then
     {
@@ -263,9 +292,9 @@ if [ "${KMEMLEAK}" = "1" ] && [ -e /sys/kernel/debug/kmemleak ]; then
         cat /sys/kernel/debug/kmemleak
         echo "===== kmemleak dmesg ====="
         dmesg | grep 'kmemleak:' || true
-    } > ${KMEMLEAK_FILE} 2>&1 || true
+    } > kmemleak 2>&1 || true
 fi
-echo \${rc} > ${RESULT_FILE}
+echo \${rc} > result
 sync
 
 halt -f 2>/dev/null || poweroff -f 2>/dev/null || echo o > /proc/sysrq-trigger

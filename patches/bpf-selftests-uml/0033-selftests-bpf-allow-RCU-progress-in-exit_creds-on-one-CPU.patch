@@ -1,0 +1,40 @@
+From 57f2c0a8d2ee2619f216a98907ba76cd0167cb50 Mon Sep 17 00:00:00 2001
+From: uml-veristat build <uml-veristat@build>
+Date: Fri, 25 Dec 2026 13:16:58 -0700
+Subject: [PATCH] selftests/bpf: allow RCU progress in exit_creds on one CPU
+
+The exit_creds test waits for deferred task release. Its kern_sync_rcu()
+helper uses MEMBARRIER_CMD_GLOBAL, which skips synchronize_rcu() with
+one online CPU. A fast polling loop can complete all 1000 calls before
+the fentry program sees a single release.
+
+On a single online CPU, sleep for one millisecond before retrying a
+poll that found no activity. Keep the first poll immediate, retain all
+counter assertions and leave the retry limit and multi-CPU loop intact.
+
+Signed-off-by: uml-veristat build <uml-veristat@build>
+---
+ .../testing/selftests/bpf/prog_tests/task_local_storage.c  | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/tools/testing/selftests/bpf/prog_tests/task_local_storage.c b/tools/testing/selftests/bpf/prog_tests/task_local_storage.c
+index 1415782ad..f61249fff 100644
+--- a/tools/testing/selftests/bpf/prog_tests/task_local_storage.c
++++ b/tools/testing/selftests/bpf/prog_tests/task_local_storage.c
+@@ -58,4 +58,5 @@ static void test_sys_enter_exit(void)
+ static void test_exit_creds(void)
+ {
++	bool single_cpu = sysconf(_SC_NPROCESSORS_ONLN) == 1;
+ 	struct task_local_storage_exit_creds *skel;
+ 	int err, run_count, sync_rcu_calls = 0;
+@@ -80,4 +81,10 @@ static void test_exit_creds(void)
+ 	 */
+ 	do {
++		/* With one online CPU, MEMBARRIER_CMD_GLOBAL skips
++		 * synchronize_rcu(). Give the deferred task release
++		 * a chance to run between unsuccessful polls.
++		 */
++		if (single_cpu && sync_rcu_calls)
++			usleep(1000);
+ 		kern_sync_rcu();
+ 		run_count = __atomic_load_n(&skel->bss->run_count, __ATOMIC_SEQ_CST);

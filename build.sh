@@ -220,6 +220,9 @@ AUTOLOAD_TEST_KMODS=(
     bpf_test_modorder_x
     bpf_test_modorder_y
 )
+# struct_ops_no_cfi loads and unloads its own module from the test_progs
+# working directory. Keep it out of the veristat autoload and package lists.
+TEST_KMODS=("${AUTOLOAD_TEST_KMODS[@]}" bpf_test_no_cfi)
 TESTMOD_PACKAGE_SRCS=()
 
 mkdir -p "${WORKDIR}" "${INSTALL_DIR}"
@@ -271,7 +274,7 @@ autoload_test_kmod_files() {
 all_test_kmods_in_tree() {
     local module
 
-    for module in "${AUTOLOAD_TEST_KMODS[@]}"; do
+    for module in "${TEST_KMODS[@]}"; do
         [ -f "${SELFTESTS_DIR}/test_kmods/${module}.ko" ] || return 1
     done
     return 0
@@ -289,7 +292,7 @@ all_test_kmods_installed() {
 remove_test_kmods_from_tree() {
     local module
 
-    for module in "${AUTOLOAD_TEST_KMODS[@]}"; do
+    for module in "${TEST_KMODS[@]}"; do
         rm -f "${SELFTESTS_DIR}/test_kmods/${module}.ko"
     done
 }
@@ -426,6 +429,8 @@ info "Distro family: ${DISTRO_FAMILY} (ID=${OS_ID})"
 # manager, and sudo cannot prompt for a password in non-interactive runs
 # (CI containers run as root and are unaffected). SKIP_DEP_INSTALL=1
 # trusts the host to have the dependencies already.
+# uml-test-progs uses the host's ip utility to bring up the guest loopback
+# interface. Minimal containers can otherwise lack ::1 for lsm_cgroup.
 if [ "${SKIP_DEP_INSTALL:-0}" = "1" ]; then
     info "SKIP_DEP_INSTALL=1 — assuming host build dependencies are installed."
     DISTRO_FAMILY="none"
@@ -439,7 +444,7 @@ case "${DISTRO_FAMILY}" in
         libelf-dev libssl-dev libdw-dev \
         pkg-config cmake ninja-build python3 \
         libcap-dev curl wget rsync zlib1g-dev \
-        iptables nftables keyutils fsverity ;;
+        iproute2 iptables nftables keyutils fsverity ;;
   fedora)
     PKG_MGR="dnf"; command -v dnf >/dev/null 2>&1 || PKG_MGR="yum"
     if [ "${PKG_MGR}" = "dnf" ] &&
@@ -457,20 +462,20 @@ case "${DISTRO_FAMILY}" in
         gcc gcc-c++ make git bc flex bison diffutils kmod openssl xz \
         elfutils-libelf-devel openssl-devel elfutils-devel \
         pkgconf-pkg-config cmake ninja-build python3 \
-        libcap-devel curl wget rsync zlib-devel ;;
+        libcap-devel curl wget rsync zlib-devel iproute ;;
   suse)
     sudo_env zypper install -y \
         gcc gcc-c++ make git bc flex bison diffutils kmod openssl xz \
         libelf-devel libopenssl-devel libdw-devel \
         pkg-config cmake ninja python3 \
-        libcap-devel curl wget rsync zlib-devel ;;
+        libcap-devel curl wget rsync zlib-devel iproute2 ;;
   arch)
     sudo_env pacman -Sy --noconfirm archlinux-keyring || true
     sudo_env pacman -Sy --noconfirm \
         base-devel git bc flex bison kmod \
         libelf openssl elfutils \
         pkgconf cmake ninja python \
-        libcap curl wget rsync zlib ;;
+        libcap curl wget rsync zlib iproute2 ;;
 esac
 
 # ------------------------------------------------------------------------------
@@ -817,6 +822,15 @@ CONFIG_ARGS=(
     --enable  BPF
     --enable  BPF_SYSCALL
     --enable  BPF_JIT
+    # test_bpffs expects built-in map and program iterators.
+    --enable  BPF_PRELOAD
+    --enable  BPF_PRELOAD_UMD
+    # libbpf_probe_prog_types and link_create_log probe LIRC_MODE2.
+    --enable  RC_CORE
+    --enable  LIRC
+    --enable  BPF_LIRC_MODE2
+    # bpf_mod_race and tramp_prog_detach coordinate via userfaultfd.
+    --enable  USERFAULTFD
     # verifier_btf_array_access needs struct vring_used in kernel BTF.
     --enable  VIRTIO_UML
     --disable BPF_JIT_ALWAYS_ON
@@ -833,6 +847,8 @@ CONFIG_ARGS=(
     --enable  NET
     --enable  INET
     --enable  IPV6
+    # tc_tunnel creates a SIT device without a guest module loader.
+    --enable  IPV6_SIT
     --enable  NETFILTER
     --enable  NETFILTER_INGRESS
     --enable  NET_FOU
@@ -871,6 +887,10 @@ CONFIG_ARGS=(
     --enable  PAHOLE_HAS_SPLIT_BTF
     --enable  DEBUG_FS
     --enable  SECURITY
+    # BPF LSM socket hooks, audit_rule_known and tmpfs security/user xattrs.
+    --enable  SECURITY_NETWORK
+    --enable  AUDIT
+    --enable  TMPFS_XATTR
     --enable  SECURITYFS
     --enable  KEYS
     --enable  ASYMMETRIC_KEY_TYPE
@@ -982,6 +1002,8 @@ CONFIG_ARGS=(
     --enable  XFRM_SUB_POLICY
     --enable  CRYPTO_AES
     --enable  CRYPTO_HMAC
+    # tunnel installs an XFRM state using hmac(sha1).
+    --enable  CRYPTO_SHA1
     --enable  CRYPTO_SEQIV
     --enable  CRYPTO_USER_API_HASH
     --enable  CRYPTO_USER_API_SKCIPHER
@@ -1072,6 +1094,16 @@ fi
 # Build the UML kernel
 # ------------------------------------------------------------------------------
 step "6/7  Building UML kernel"
+
+# A config-only upgrade leaves the patched tree unchanged. Compare the
+# resolved config with the last successful build before reusing its binaries.
+KERNEL_CONFIG_STAMP="${WORKDIR}/kernel-config-id"
+KERNEL_CONFIG_ID=$(sha256sum .config | cut -d ' ' -f1)
+if [ ! -f "${KERNEL_CONFIG_STAMP}" ] || [ "$(cat "${KERNEL_CONFIG_STAMP}")" != "${KERNEL_CONFIG_ID}" ]; then
+    info "Kernel configuration changed — rebuilding UML, selftests and modules."
+    REBUILD_KERNEL=1
+    REBUILD_SELFTESTS=1
+fi
 
 # Kbuild does not depend on the contents of the pahole executable. Relink
 # vmlinux and the test modules when its source/patch identity changes. Keep
@@ -1297,9 +1329,7 @@ info "BPF object files built: ${BPF_OBJ_COUNT} files in ${SELFTESTS_OUTPUT}/"
 # programs depend on. bpf_test_modorder_x/y.ko provide module-kfunc BTF for
 # kfunc_module_order.bpf.o. These are built as external modules against the UML
 # kernel tree (ARCH=um) so they run inside the UML guest.
-#
-# Keep this list narrow: other test_kmods such as bpf_test_rqspinlock.ko require
-# CONFIG_PERF_EVENTS, which is not available on UML.
+# bpf_test_no_cfi.ko is used only at runtime by struct_ops_no_cfi.
 TESTMOD_AVAILABLE=0
 KEEP_INSTALLED_TESTMOD=0
 TESTMOD_BUILD_FAILED=0
@@ -1313,7 +1343,7 @@ if [ "${REBUILD_TESTMOD}" = "1" ] || \
    [ "${KERNEL_BUILT_THIS_RUN}" = "1" ]; then
     TESTMOD_BUILD_NEEDED=1
 elif ! all_test_kmods_in_tree; then
-    if all_test_kmods_installed; then
+    if all_test_kmods_installed && [ -f "${SELFTESTS_OUTPUT}/bpf_test_no_cfi.ko" ]; then
         KEEP_INSTALLED_TESTMOD=1
         info "BPF selftest modules are missing from the build tree; keeping the installed copies."
     else
@@ -1322,17 +1352,16 @@ elif ! all_test_kmods_in_tree; then
 fi
 
 if [ "${TESTMOD_BUILD_NEEDED}" = "1" ]; then
-    info "Building BPF selftest modules for UML: $(autoload_test_kmod_files)"
+    info "Building BPF selftest modules for UML: ${TEST_KMODS[*]}"
     remove_test_kmods_from_tree
+    rm -f "${SELFTESTS_OUTPUT}/bpf_test_no_cfi.ko"
     # Ensure Module.symvers is up to date before building the module.
     # A quick incremental 'make ARCH=um' (no sources changed) regenerates
     # Module.symvers in ~30 seconds without recompiling anything.
     make -C "${LINUX_DIR}" ARCH=um PAHOLE="${PAHOLE_BIN}" -j"$(nproc)"
-    # Build only the module-backed veristat prerequisites, not the full
-    # test_kmods set.
     TESTMOD_BUILD_STATUS=0
     TESTMOD_TARGETS=()
-    for module in "${AUTOLOAD_TEST_KMODS[@]}"; do
+    for module in "${TEST_KMODS[@]}"; do
         TESTMOD_TARGETS+=("${module}.ko")
     done
     make -C "${LINUX_DIR}" ARCH=um PAHOLE="${PAHOLE_BIN}" \
@@ -1356,7 +1385,8 @@ fi
 if all_test_kmods_in_tree; then
     TESTMOD_AVAILABLE=1
     KEEP_INSTALLED_TESTMOD=0
-    for module in "${AUTOLOAD_TEST_KMODS[@]}"; do
+    install -m 0644 "${SELFTESTS_DIR}/test_kmods/bpf_test_no_cfi.ko" "${SELFTESTS_OUTPUT}/"
+    for module in "${TEST_KMODS[@]}"; do
         module_path="${SELFTESTS_DIR}/test_kmods/${module}.ko"
         info "${module}.ko: ${module_path} ($(ls -lh "${module_path}" | awk '{print $5}'))"
     done
@@ -1380,6 +1410,7 @@ fi
 
 if [ "${TESTMOD_BUILD_FAILED}" = "0" ]; then
     printf '%s\n' "${PAHOLE_BUILD_ID}" > "${KERNEL_PAHOLE_STAMP}"
+    printf '%s\n' "${KERNEL_CONFIG_ID}" > "${KERNEL_CONFIG_STAMP}"
 fi
 if [ -x "${TEST_PROGS_BIN}" ]; then
     printf '%s\n' "${LLVM_BUILD_ID}" > "${LLVM_ARTIFACT_STAMP}"
