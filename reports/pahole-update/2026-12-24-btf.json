@@ -1,0 +1,54 @@
+{
+  "kernel_pin": "1b7415bf70be95b9a1e7e87d544867881065613f",
+  "patched_kernel_tree": "d2b1e0f1aa1a06362db2e87d44d5aa62408193c4",
+  "llvm": "llvmorg-23.1.0",
+  "reference_pahole": "416753b4ba90fe3b72952ace9954edb321657936",
+  "candidate_pahole": "23e59e8f21bdfb0320e55476b3de3b16496655a8",
+  "candidate_libbpf": "6d0328e76bddfbfeb67a1c7217fe9dfaec96fa10",
+  "same_input_kernel": {
+    "input_sha256": "4e5614a0ee765efc22b1f096d9792555a259220dcbf8c3cfdc5254514bb9751c",
+    "reference_btf_sha256": "2606d6f6faa05c58ed5f7ced6d0eb75717d2f48de354869d11151fc17ff80d43",
+    "candidate_btf_sha256": "e92cc8b299d0e0e5facc56d0cc88c7221fc4cb61170f7c3bc7689e1221c1e046",
+    "layout_bytes": {
+      "reference": 80,
+      "candidate": 92
+    },
+    "added_layout_kinds": [
+      "BTF_KIND_LOC_PARAM",
+      "BTF_KIND_LOC_PROTO",
+      "BTF_KIND_LOCSEC"
+    ],
+    "identical_type_records": 79291,
+    "identical_types_sha256": "4632c43d17a0f0c9b7cc69a6cd646527efe21b0e54881f8647b6e51c902b544e",
+    "identical_strings_sha256": "386cf82723047dfe8209bcad2ff9e5d596e32ee355e8fa81101f639fd2945820",
+    "identical_btf_ids_sha256": "4f9c62e2f7452056cee1df4f3e9acfac60b4fd4153e21feccb2d543ce8ffbb36",
+    "identical_bpftool_raw_sha256": "5cdbcb4b2a4e11a680d2b14f34f0352786b76b490624fd708d2e917d343da45a"
+  },
+  "same_input_module_sha256": {
+    "bpf_testmod.ko": "3ac5f04ec76871b29f1162e0b340abae5fc15f075c78ffc81f4f45099bda6075",
+    "bpf_test_modorder_x.ko": "51a25f6ac08022ac9fb2f4c62ef198890b735331603efb7f4ac9c590163c83b6",
+    "bpf_test_modorder_y.ko": "eb6c77b3901567ce70dccd3e76bb1915a25f8c2f954bb7bc424244394b22bb2f"
+  },
+  "unchanged_skips": {
+    "SKIP-BPF": {
+      "dmabuf_iter.bpf.o": 3,
+      "kprobe_write_ctx.bpf.o": 3,
+      "test_uprobe.bpf.o": 3,
+      "test_usdt.bpf.o": 3
+    },
+    "SKIP-SKEL": {
+      "dmabuf_iter.skel.h": 3,
+      "kprobe_write_ctx.skel.h": 3,
+      "test_uprobe.skel.h": 3,
+      "test_usdt.skel.h": 3
+    },
+    "SKIP-TEST": {
+      "attach_probe.test.o": 3,
+      "dmabuf_iter.test.o": 3,
+      "kprobe_multi_test.test.o": 3,
+      "uprobe.test.o": 3,
+      "uprobe_syscall.test.o": 3,
+      "usdt.test.o": 3
+    }
+  }
+}

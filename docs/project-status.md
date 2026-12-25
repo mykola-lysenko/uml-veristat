@@ -1,10 +1,18 @@
-# Project checkpoint — 2026-09-07
+# Project status — 2026-12-24
 
 `uml-veristat` runs BPF verification in a rootless UML guest;
 `uml-test-progs` runs the runtime selftests against the same kernel.
 The kernel, pahole, and LLVM advances are separate validated changes.
 
-## Validated dependency advancements
+## December pahole update
+
+The [pahole comparison](../reports/pahole-update/2026-12-24.md) covers
+the move to upstream `23e59e8f` (v1.32) with the kernel and LLVM unchanged.
+The BTF layout grew by 12 bytes. Both encoders generated identical
+type records and resolved IDs on the same kernel input. All 5,046
+standalone verifier verdicts matched the September installation.
+
+## Validated September checkpoint on #34
 
 The kernel pin is `1b7415bf70be95b9a1e7e87d544867881065613f`
 (bpf-next, September 6, 2026; Linux 7.3-rc2). All 29 patches apply cleanly.

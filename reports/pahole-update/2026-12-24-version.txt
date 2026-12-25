@@ -1,0 +1,15 @@
+Built: 2026-12-25 04:19 UTC
+mode: patched
+skipped_patches:
+build_distro: Ubuntu 24.04.5 LTS
+bpf-next: 1b7415bf7 (7.3.0-rc2)
+LLVM: ea7d852a70e8bdfaf601d6626a760f9771b2c4b4
+LLVM_requested_ref: llvmorg-23.1.0
+LLVM_version: 23.1.0
+LLVM_archive: https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.0/LLVM-23.1.0-Linux-X64.tar.xz
+LLVM_archive_sha256: 18da30f77f475688a18f7704d23f9f155ae007ed9922dbed6850a9419d9fec8c
+LLVM_build_id: 5708b0d1587288ed2f76f55555ba45a7219a49805efa9983485ad9d92d798078
+pahole: 23e59e8f21bdfb0320e55476b3de3b16496655a8
+pahole_source: 23e59e8f21bdfb0320e55476b3de3b16496655a8
+pahole_build_id: bd1efb4002dd70e5594746228ab850dfb9b5354518f97549b091d1e572ec580a
+bpf_test_modules: available: bpf_testmod.ko bpf_test_modorder_x.ko bpf_test_modorder_y.ko
