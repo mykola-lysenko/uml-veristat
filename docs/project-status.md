@@ -9,8 +9,10 @@ The kernel, pahole, and LLVM advances are separate validated changes.
 The current [bpf-next pin](../bpf-next-commit) is `204d9a620`.
 The tree reports Linux 7.4.0 during the 7.5 merge window.
 [CURRENT](../reports/selftests-baseline/CURRENT) selects the
-[December measurement](../reports/selftests-baseline/2026-12-25-204d9a620-gate.md)
-with **761 OK / 65 FAIL / 73 SKIP / 0 NORESULT**. The
+[December measurement](../reports/selftests-baseline/2026-12-25-204d9a620-fixtures-gate.md)
+with **782 OK / 45 FAIL / 72 SKIP / 0 NORESULT**. The
+[fixture comparison](../reports/runtime-fixtures/2026-12-25.md) explains
+how 20 failures and one skip became passes. The
 [cross-pin review](../reports/bpf-next-2026-12-25.md) covers runtime
 changes, standalone verdicts, and the 30-patch stack.
 
