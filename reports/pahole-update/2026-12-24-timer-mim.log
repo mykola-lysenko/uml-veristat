@@ -1,0 +1,46 @@
+WATCHDOG: test case timer_mim executes for 10 seconds...
+WATCHDOG: test case timer_mim executes for 120 seconds, terminating with SIGSEGV
+serial_test_timer_mim:PASS:timer_reject_skel_open 0 nsec
+serial_test_timer_mim:PASS:timer_reject_skel_load 0 nsec
+serial_test_timer_mim:PASS:callback_reject_skel_open 0 nsec
+serial_test_timer_mim:PASS:callback_reject_skel_load 0 nsec
+serial_test_timer_mim:PASS:callback_accept_skel_open 0 nsec
+serial_test_timer_mim:PASS:callback_accept_skel_load 0 nsec
+serial_test_timer_mim:PASS:timer_skel_load 0 nsec
+timer_mim:PASS:timer_attach 0 nsec
+timer_mim:PASS:test_run 0 nsec
+timer_mim:PASS:test_run 0 nsec
+#548     timer_mim:FAIL
+timer_mim:PASS:cnt 0 nsec
+timer_mim:PASS:err 0 nsec
+timer_mim:PASS:ok 0 nsec
+timer_mim:PASS:delete inner map 0 nsec
+timer_mim:PASS:cnt 0 nsec
+serial_test_timer_mim:PASS:timer_mim 0 nsec
+serial_test_timer_mim:PASS:timer_reject_skel_open 0 nsec
+serial_test_timer_mim:PASS:timer_reject_skel_load 0 nsec
+serial_test_timer_mim:PASS:callback_reject_skel_open 0 nsec
+serial_test_timer_mim:PASS:callback_reject_skel_load 0 nsec
+serial_test_timer_mim:PASS:callback_accept_skel_open 0 nsec
+serial_test_timer_mim:PASS:callback_accept_skel_load 0 nsec
+serial_test_timer_mim:PASS:timer_skel_load 0 nsec
+timer_mim:PASS:timer_attach 0 nsec
+timer_mim:PASS:test_run 0 nsec
+timer_mim:PASS:test_run 0 nsec
+#548     timer_mim:FAIL
+serial_test_timer_mim:PASS:timer_reject_skel_open 0 nsec
+serial_test_timer_mim:PASS:timer_reject_skel_load 0 nsec
+serial_test_timer_mim:PASS:callback_reject_skel_open 0 nsec
+serial_test_timer_mim:PASS:callback_reject_skel_load 0 nsec
+serial_test_timer_mim:PASS:callback_accept_skel_open 0 nsec
+serial_test_timer_mim:PASS:callback_accept_skel_load 0 nsec
+serial_test_timer_mim:PASS:timer_skel_load 0 nsec
+timer_mim:PASS:timer_attach 0 nsec
+timer_mim:PASS:test_run 0 nsec
+timer_mim:PASS:test_run 0 nsec
+#548     timer_mim:FAIL
+Summary: 0/0 PASSED, 0 SKIPPED, 1/0 FAILED
+[  206.710000] rcu: rcu_sched kthread starved for 2102 jiffies! g-755 f0x2 RCU_GP_INIT(4) ->state=R ->cpu=0
+[  269.760000] rcu: rcu_sched kthread starved for 8407 jiffies! g-755 f0x2 RCU_GP_INIT(4) ->state=R ->cpu=0
+[  386.110000] rcu: rcu_sched kthread starved for 2102 jiffies! g-747 f0x2 RCU_GP_INIT(4) ->state=R ->cpu=0
+[  449.160000] rcu: rcu_sched kthread starved for 8407 jiffies! g-747 f0x2 RCU_GP_INIT(4) ->state=R ->cpu=0

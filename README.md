@@ -16,10 +16,10 @@ and [LLVM comparison](reports/llvm-update/2026-09-07.md).
 The denylist and `timer_mim` flake policy are unchanged.
 
 Normal builds select [`llvm-release`](llvm-release) and
-[`pahole-commit`](pahole-commit). Upstream pahole already fixes the
-128-bit tracing case, so the local workaround is retired. Its isolated
-comparison preserved every recorded test status; see the
-[upstream comparison](reports/pahole-update/2026-09-07.md).
+[`pahole-commit`](pahole-commit). The [December pahole update](reports/pahole-update/2026-12-24.md)
+uses upstream `23e59e8f` (v1.32). All four tracing argument tests pass,
+including the 128-bit case. All 5,046 standalone verifier verdicts
+match the September build.
 
 ## How it works
 
