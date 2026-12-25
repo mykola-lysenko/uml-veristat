@@ -429,6 +429,8 @@ info "Distro family: ${DISTRO_FAMILY} (ID=${OS_ID})"
 # manager, and sudo cannot prompt for a password in non-interactive runs
 # (CI containers run as root and are unaffected). SKIP_DEP_INSTALL=1
 # trusts the host to have the dependencies already.
+# uml-test-progs uses the host's ip utility to bring up the guest loopback
+# interface. Minimal containers can otherwise lack ::1 for lsm_cgroup.
 if [ "${SKIP_DEP_INSTALL:-0}" = "1" ]; then
     info "SKIP_DEP_INSTALL=1 — assuming host build dependencies are installed."
     DISTRO_FAMILY="none"
@@ -442,7 +444,7 @@ case "${DISTRO_FAMILY}" in
         libelf-dev libssl-dev libdw-dev \
         pkg-config cmake ninja-build python3 \
         libcap-dev curl wget rsync zlib1g-dev \
-        iptables nftables keyutils fsverity ;;
+        iproute2 iptables nftables keyutils fsverity ;;
   fedora)
     PKG_MGR="dnf"; command -v dnf >/dev/null 2>&1 || PKG_MGR="yum"
     if [ "${PKG_MGR}" = "dnf" ] &&
@@ -460,20 +462,20 @@ case "${DISTRO_FAMILY}" in
         gcc gcc-c++ make git bc flex bison diffutils kmod openssl xz \
         elfutils-libelf-devel openssl-devel elfutils-devel \
         pkgconf-pkg-config cmake ninja-build python3 \
-        libcap-devel curl wget rsync zlib-devel ;;
+        libcap-devel curl wget rsync zlib-devel iproute ;;
   suse)
     sudo_env zypper install -y \
         gcc gcc-c++ make git bc flex bison diffutils kmod openssl xz \
         libelf-devel libopenssl-devel libdw-devel \
         pkg-config cmake ninja python3 \
-        libcap-devel curl wget rsync zlib-devel ;;
+        libcap-devel curl wget rsync zlib-devel iproute2 ;;
   arch)
     sudo_env pacman -Sy --noconfirm archlinux-keyring || true
     sudo_env pacman -Sy --noconfirm \
         base-devel git bc flex bison kmod \
         libelf openssl elfutils \
         pkgconf cmake ninja python \
-        libcap curl wget rsync zlib ;;
+        libcap curl wget rsync zlib iproute2 ;;
 esac
 
 # ------------------------------------------------------------------------------

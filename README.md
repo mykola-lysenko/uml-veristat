@@ -123,7 +123,9 @@ kernel. It is intended for runtime triage and baseline collection, while
 ```
 
 The runner mounts bpffs, cgroup2 and debugfs when available and brings
-loopback up. Each guest gets a fresh `/tmp` on tmpfs so tests can set
+loopback up with the host's `ip` command. If you use `SKIP_DEP_INSTALL=1`,
+install `iproute2` (`iproute` on Fedora and Rocky Linux) on the host.
+Each guest gets a fresh `/tmp` on tmpfs so tests can set
 extended attributes. If the build or an explicit input lives under the
 host's `/tmp`, the runner links its top-level entry into the guest.
 
