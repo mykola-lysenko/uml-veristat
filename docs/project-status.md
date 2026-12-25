@@ -14,7 +14,10 @@ with **782 OK / 45 FAIL / 72 SKIP / 0 NORESULT**. The
 [fixture comparison](../reports/runtime-fixtures/2026-12-25.md) explains
 how 20 failures and one skip became passes. The
 [cross-pin review](../reports/bpf-next-2026-12-25.md) covers runtime
-changes, standalone verdicts, and the 30-patch stack.
+changes, standalone verdicts and the 30 patches in the kernel port.
+[Patch 0033](../patches/bpf-selftests-uml/0033-selftests-bpf-allow-RCU-progress-in-exit_creds-on-one-CPU.patch)
+brings the stack to 31 by spacing single-CPU retries in the
+`exit_creds` selftest.
 
 ## December toolchain
 

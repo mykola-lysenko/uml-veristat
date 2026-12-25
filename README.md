@@ -136,12 +136,12 @@ fixtures.
 
 ## Kernel Patches
 
-`build.sh` applies 30 patches in the following order.
+`build.sh` applies 31 patches in the following order.
 
 | Folder | Patches | Purpose |
 |--------|---------|---------|
 | [`patches/uml-veristat/`](patches/uml-veristat/) | 10 | UML kernel, JIT, tracing, irq_work, and nofault support |
-| [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 17 | Runtime support, libbpf compatibility, cpumask, arena and timer selftests |
+| [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 18 | Runtime support, libbpf compatibility, cpumask, arena, timer and task storage selftests |
 | [`patches/test-coverage/`](patches/test-coverage/) | 3 | Program-iterator coverage, build dependency fixes, and optional gcov instrumentation |
 
 All three folders participate in normal builds. The gcov markers only enable
