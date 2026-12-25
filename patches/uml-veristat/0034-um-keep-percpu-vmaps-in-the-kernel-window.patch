@@ -1,0 +1,99 @@
+From 37bd6fa086f6ca1e2528484d0c27691b7e85311e Mon Sep 17 00:00:00 2001
+From: uml-veristat build <uml-veristat@build>
+Date: Fri, 25 Dec 2026 16:08:30 -0700
+Subject: [PATCH] um: keep top-down per-CPU vmaps inside the kernel window
+
+UML reserves a large virtual address space but handles kernel vmalloc
+faults only below the boot-time end_vm. The per-CPU allocator starts at
+VMALLOC_END, so dynamic per-CPU chunks can land beyond that window.
+Guarded BPF accesses then read zero even when a helper can read the
+same allocation.
+
+Let an architecture lower the per-CPU ceiling. Use the same aligned
+limit for the size check, initial search and all reverse scans. On
+UML cap it at end_vm without constraining ordinary vmalloc or the
+large reservations used by BPF arenas. Leave the JIT guard intact.
+
+Signed-off-by: uml-veristat build <uml-veristat@build>
+---
+ arch/um/include/asm/pgtable.h |  2 ++
+ mm/vmalloc.c                  | 21 +++++++++++++--------
+ 2 files changed, 15 insertions(+), 8 deletions(-)
+
+diff --git a/arch/um/include/asm/pgtable.h b/arch/um/include/asm/pgtable.h
+index cd53a64..a1b469d 100644
+--- a/arch/um/include/asm/pgtable.h
++++ b/arch/um/include/asm/pgtable.h
+@@ -51,4 +51,6 @@ extern pgd_t swapper_pg_dir[PTRS_PER_PGD];
+ #define VMALLOC_START	((high_physmem + VMALLOC_OFFSET) & ~(VMALLOC_OFFSET-1))
+ #define VMALLOC_END	(TASK_SIZE-2*PAGE_SIZE)
++/* Top-down per-CPU areas must stay in the kernel fault handler's window. */
++#define PCPU_VMALLOC_END	min_t(unsigned long, VMALLOC_END, end_vm)
+ /*
+  * Modules and other executable allocations live in a dedicated window
+diff --git a/mm/vmalloc.c b/mm/vmalloc.c
+index 50269e9..04e780a 100644
+--- a/mm/vmalloc.c
++++ b/mm/vmalloc.c
+@@ -5152,18 +5152,23 @@ pvm_find_va_enclose_addr(unsigned long addr)
+ }
+ 
++#ifndef PCPU_VMALLOC_END
++#define PCPU_VMALLOC_END VMALLOC_END
++#endif
++
+ /**
+  * pvm_determine_end_from_reverse - find the highest aligned address
+- * of free block below VMALLOC_END
++ * of free block below the per-CPU allocation limit
+  * @va:
+  *   in - the VA we start the search(reverse order);
+  *   out - the VA with the highest aligned end address.
+  * @align: alignment for required highest address
++ * @vmalloc_end: aligned upper bound for the per-CPU allocation
+  *
+  * Returns: determined end address within vmap_area
+  */
+ static unsigned long
+-pvm_determine_end_from_reverse(struct vmap_area **va, unsigned long align)
++pvm_determine_end_from_reverse(struct vmap_area **va, unsigned long align,
++			       unsigned long vmalloc_end)
+ {
+-	unsigned long vmalloc_end = VMALLOC_END & ~(align - 1);
+ 	unsigned long addr;
+ 
+@@ -5210,5 +5215,5 @@ struct vm_struct **pcpu_get_vm_areas(const unsigned long *offsets,
+ {
+ 	const unsigned long vmalloc_start = ALIGN(VMALLOC_START, align);
+-	const unsigned long vmalloc_end = VMALLOC_END & ~(align - 1);
++	const unsigned long vmalloc_end = ALIGN_DOWN(PCPU_VMALLOC_END, align);
+ 	struct vmap_area **vas, *va;
+ 	struct vm_struct **vms;
+@@ -5240,5 +5245,5 @@ struct vm_struct **pcpu_get_vm_areas(const unsigned long *offsets,
+ 	last_end = offsets[last_area] + sizes[last_area];
+ 
+-	if (vmalloc_end - vmalloc_start < last_end) {
++	if (vmalloc_end <= vmalloc_start || vmalloc_end - vmalloc_start < last_end) {
+ 		WARN_ON(true);
+ 		return NULL;
+@@ -5265,5 +5270,5 @@ retry:
+ 
+ 	va = pvm_find_va_enclose_addr(vmalloc_end);
+-	base = pvm_determine_end_from_reverse(&va, align) - end;
++	base = pvm_determine_end_from_reverse(&va, align, vmalloc_end) - end;
+ 
+ 	while (true) {
+@@ -5286,5 +5291,5 @@ retry:
+ 		 */
+ 		if (base + end > va->va_end) {
+-			base = pvm_determine_end_from_reverse(&va, align) - end;
++			base = pvm_determine_end_from_reverse(&va, align, vmalloc_end) - end;
+ 			term_area = area;
+ 			continue;
+@@ -5296,5 +5301,5 @@ retry:
+ 		if (base + start < va->va_start) {
+ 			va = node_to_va(rb_prev(&va->rb_node));
+-			base = pvm_determine_end_from_reverse(&va, align) - end;
++			base = pvm_determine_end_from_reverse(&va, align, vmalloc_end) - end;
+ 			term_area = area;
+ 			continue;
