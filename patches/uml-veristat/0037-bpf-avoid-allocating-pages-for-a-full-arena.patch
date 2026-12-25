@@ -1,0 +1,39 @@
+From 315231ea35f8fee83af7b37229fcc98b50d03794 Mon Sep 17 00:00:00 2001
+From: uml-veristat build <uml-veristat@build>
+Date: Fri, 25 Dec 2026 16:30:51 -0700
+Subject: [PATCH] bpf: skip page allocation when an arena is full
+
+arena_alloc_pages() allocates zeroed pages before looking for a
+range under the arena lock. Repeated requests after the last page
+is taken allocate and free pages that cannot be installed. In the
+100-page arena hash table test this can consume the time slice of
+the bounded loop on UML.
+
+Reject a request when the existing page count already equals the
+number of slots. Every counted page occupies a slot. A concurrent
+free can make a later request succeed. A lower count alone cannot
+prove that space is available, so keep the range tree check under
+the lock for reservations, fragmentation and concurrent allocations.
+
+Signed-off-by: uml-veristat build <uml-veristat@build>
+---
+ kernel/bpf/arena.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/kernel/bpf/arena.c b/kernel/bpf/arena.c
+index 8d6e067..e6f0669 100644
+--- a/kernel/bpf/arena.c
++++ b/kernel/bpf/arena.c
+@@ -878,4 +878,12 @@ static long arena_alloc_pages(struct bpf_arena *arena, long uaddr, long page_cnt
+ 		return 0;
+ 
++	/*
++	 * A full arena has no free range. Avoid allocating and zeroing
++	 * pages just to free them again. A concurrent free may make a
++	 * later retry succeed. Only the locked range tree can grant space.
++	 */
++	if (READ_ONCE(arena->nr_pages) == arena->map.max_entries)
++		return 0;
++
+ 	if (uaddr) {
+ 		if (uaddr & ~PAGE_MASK)
