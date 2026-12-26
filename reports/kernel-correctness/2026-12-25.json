@@ -1,0 +1,59 @@
+{
+  "tests": {
+    "before": 899,
+    "after": 899,
+    "diff": {
+      "FAIL -> OK": [
+        "bpf_ma_ttrace",
+        "btf_sysfs",
+        "plain_c_bpf_ma_ttrace",
+        "verifier_barrier",
+        "verifier_bpf_fastcall"
+      ]
+    }
+  },
+  "cases": {
+    "before": 9272,
+    "after": 9272,
+    "diff": {
+      "FAIL -> OK": [
+        "plain_c_bpf_ma_ttrace/run",
+        "verifier_barrier/barrier: a spill that is removed does not end a speculative path @unpriv",
+        "verifier_barrier/fixups: a dead load does not break the fastcall pattern",
+        "verifier_bpf_fastcall/bad_fixed_read",
+        "verifier_bpf_fastcall/bad_fixed_write",
+        "verifier_bpf_fastcall/bad_helper_write",
+        "verifier_bpf_fastcall/bad_varying_read",
+        "verifier_bpf_fastcall/bad_varying_write",
+        "verifier_bpf_fastcall/bad_write_in_subprog",
+        "verifier_bpf_fastcall/bpf_loop_interaction1",
+        "verifier_bpf_fastcall/bpf_loop_interaction2",
+        "verifier_bpf_fastcall/canary_zero_spills",
+        "verifier_bpf_fastcall/cumulative_stack_depth",
+        "verifier_bpf_fastcall/helper_call_does_not_prevent_bpf_fastcall",
+        "verifier_bpf_fastcall/helper_zero_size_buffer",
+        "verifier_bpf_fastcall/invalidate_one_subprog",
+        "verifier_bpf_fastcall/jump_to_call",
+        "verifier_bpf_fastcall/jump_to_fill",
+        "verifier_bpf_fastcall/jump_to_first_spill",
+        "verifier_bpf_fastcall/min_stack_offset",
+        "verifier_bpf_fastcall/partial_pattern",
+        "verifier_bpf_fastcall/simple",
+        "verifier_bpf_fastcall/subprogs_use_independent_offsets",
+        "verifier_bpf_fastcall/unconditional_jump_to_fill",
+        "verifier_bpf_fastcall/wrong_base_in_pattern",
+        "verifier_bpf_fastcall/wrong_insn_in_pattern",
+        "verifier_bpf_fastcall/wrong_off_in_pattern1",
+        "verifier_bpf_fastcall/wrong_off_in_pattern2",
+        "verifier_bpf_fastcall/wrong_reg_in_pattern1",
+        "verifier_bpf_fastcall/wrong_reg_in_pattern2",
+        "verifier_bpf_fastcall/wrong_reg_in_pattern3",
+        "verifier_bpf_fastcall/wrong_size_in_pattern"
+      ]
+    }
+  },
+  "packaged_verdicts": {
+    "compared": 8099,
+    "changed": 0
+  }
+}

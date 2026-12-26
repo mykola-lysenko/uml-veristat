@@ -1,0 +1,86 @@
+From 40baccedc02e6770cc5dd1deee6baf2d5cdad8ae Mon Sep 17 00:00:00 2001
+From: uml-veristat build <uml-veristat@build>
+Date: Fri, 25 Dec 2026 16:09:32 -0700
+Subject: [PATCH] um: match BPF helper inlining to x86 CPU ID lowering
+
+The verifier treats inlined helpers as fast calls that preserve
+argument registers. On UML the CPU ID helper was eligible but its
+fixup was compiled out. This left a real call after spill and fill
+removal.
+
+Provide the per-CPU ID used by the x86 fixup. Keep the existing JIT
+capability check, so the inline load is used only for a single UML
+CPU with a representable per-CPU offset. Multi-CPU guests keep the
+helper call. Exclude the current-task helpers from the verifier's
+inline set on UML because there is no corresponding per-CPU load.
+
+Signed-off-by: uml-veristat build <uml-veristat@build>
+---
+ arch/um/include/asm/smp.h | 3 +++
+ arch/um/kernel/smp.c      | 4 ++++
+ kernel/bpf/fixups.c       | 4 +++-
+ kernel/bpf/verifier.c     | 2 +-
+ 4 files changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/arch/um/include/asm/smp.h b/arch/um/include/asm/smp.h
+index be1743a..4e37a7e 100644
+--- a/arch/um/include/asm/smp.h
++++ b/arch/um/include/asm/smp.h
+@@ -6,6 +6,9 @@
+ 
+ #include <linux/cpumask.h>
++#include <asm/percpu.h>
+ #include <shared/smp.h>
+ 
++DECLARE_PER_CPU(int, cpu_number);
++
+ #define raw_smp_processor_id() uml_curr_cpu()
+ 
+diff --git a/arch/um/kernel/smp.c b/arch/um/kernel/smp.c
+index 95822e0..1f1e69f 100644
+--- a/arch/um/kernel/smp.c
++++ b/arch/um/kernel/smp.c
+@@ -186,4 +186,7 @@ void uml_start_secondary(void *opaque)
+ }
+ 
++/* Source for the x86 BPF verifier's inlined CPU ID load. */
++DEFINE_PER_CPU(int, cpu_number);
++
+ void __init smp_prepare_cpus(unsigned int max_cpus)
+ {
+@@ -194,4 +197,5 @@ void __init smp_prepare_cpus(unsigned int max_cpus)
+ 
+ 	for_each_possible_cpu(cpu) {
++		per_cpu(cpu_number, cpu) = cpu;
+ 		if (cpu == me)
+ 			continue;
+diff --git a/kernel/bpf/fixups.c b/kernel/bpf/fixups.c
+index e8bfd89..9620552 100644
+--- a/kernel/bpf/fixups.c
++++ b/kernel/bpf/fixups.c
+@@ -3789,5 +3789,5 @@ patch_map_ops_generic:
+ 		}
+ 
+-#if defined(CONFIG_X86_64) && !defined(CONFIG_UML)
++#ifdef CONFIG_X86_64
+ 		/* Implement bpf_get_smp_processor_id() inline. */
+ 		if (insn->imm == BPF_FUNC_get_smp_processor_id &&
+@@ -3813,5 +3813,7 @@ patch_map_ops_generic:
+ 			goto next_insn;
+ 		}
++#endif
+ 
++#if defined(CONFIG_X86_64) && !defined(CONFIG_UML)
+ 		/* Implement bpf_get_current_task() and bpf_get_current_task_btf() inline. */
+ 		if ((insn->imm == BPF_FUNC_get_current_task || insn->imm == BPF_FUNC_get_current_task_btf) &&
+diff --git a/kernel/bpf/verifier.c b/kernel/bpf/verifier.c
+index 03817f2..9f00cf8 100644
+--- a/kernel/bpf/verifier.c
++++ b/kernel/bpf/verifier.c
+@@ -21008,5 +21008,5 @@ bool bpf_verifier_inlines_helper_call(struct bpf_verifier_env *env, s32 imm)
+ #ifdef CONFIG_X86_64
+ 	case BPF_FUNC_get_smp_processor_id:
+-#ifdef CONFIG_SMP
++#if defined(CONFIG_SMP) && !defined(CONFIG_UML)
+ 	case BPF_FUNC_get_current_task_btf:
+ 	case BPF_FUNC_get_current_task:

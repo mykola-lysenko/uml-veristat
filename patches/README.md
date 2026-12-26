@@ -649,6 +649,48 @@ See the [timer investigation](../reports/timer-investigation/2026-12-24.md)
 for the paired runs and watchdog evidence. The baseline, flaky list,
 denylist and watchdog settings are unchanged.
 
+## Patch 0034 — per-CPU mappings on UML
+
+The per-CPU allocator searches down from the top of vmalloc. On UML,
+that search could place a dynamic chunk above `end_vm`, outside the
+range handled by kernel faults and the guarded BPF load sequence.
+Use the same aligned upper bound throughout the per-CPU search.
+Other vmalloc users, including large arena reservations, keep the full
+address range. The JIT's address checks stay in place.
+
+## Patch 0035 — built-in BTF mappings
+
+UML reads built-in BTF from the executable, but a sysfs mapping reads
+the corresponding page offsets in the guest RAM file. Populate those
+offsets at boot for BTF and any built-in inline BTF. Copy only the
+section bytes so the padding stays zero. Use checked positional writes
+for these copies and for the syscall stub.
+
+## Patch 0036 — CPU ID and helper register preservation
+
+Provide the per-CPU `cpu_number` that the x86 CPU ID fixup loads.
+The existing JIT capability check limits this lowering to a single
+guest CPU with an encodable offset. Keep the helper call and register
+saves when that check fails. Both current-task helpers always use calls
+on UML, so the verifier must preserve their argument-register spills too.
+
+## Patch 0037 — full BPF arenas
+
+An allocation in a full arena used to allocate and zero pages before
+discovering that no range could hold them. Check the occupied page count
+first. A full arena rejects the request immediately. All other requests
+still need a free range under the lock. The [measurements](../reports/kernel-correctness/2026-12-25.md)
+cover cancellation, page allocation counts and reuse after a free.
+
+## Patch 0038 — empty kernel page-table entries
+
+Tearing down a sparse mapping can clear over a million empty slots.
+UML used to schedule a host unmap for every slot. Leave a completely
+zero kernel PTE alone. A pending `_PAGE_NEEDSYNC` bit makes the entry
+nonzero, so it still gets synchronized. The user page-table path stays
+unchanged. This reduces the time that a single-CPU guest can spend in
+`drain_vmap_area_work` while a runnable timer test waits.
+
 ## Verification Notes
 
 `uml-veristat` is validating two things at once:

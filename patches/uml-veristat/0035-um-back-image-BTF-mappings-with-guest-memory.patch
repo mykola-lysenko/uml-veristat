@@ -1,0 +1,84 @@
+From 5ffa601949d3ff0d94e003f5f271e8dac5c4f674 Mon Sep 17 00:00:00 2001
+From: uml-veristat build <uml-veristat@build>
+Date: Fri, 25 Dec 2026 16:08:57 -0700
+Subject: [PATCH] um: populate the backing file for built-in BTF mappings
+
+The sysfs read path sees BTF in the UML executable. Its mmap path
+uses image PFNs, which point at holes in the guest RAM file. A
+successful mapping can therefore return zeros instead of the BTF
+bytes visible through read().
+
+Populate the BTF and optional built-in inline BTF sections at their
+physical offsets during setup. Copy exactly the section lengths,
+leaving page padding zero. Reuse the same checked copy for the
+syscall stub. Retry interrupted and short writes, and stop setup on
+a hard error or lack of progress instead of exposing partial data.
+Keep the sysfs mapping and protection checks unchanged.
+
+Signed-off-by: uml-veristat build <uml-veristat@build>
+---
+ arch/um/include/asm/sections.h |  2 ++
+ arch/um/kernel/physmem.c       | 36 ++++++++++++++++++++++++++++------
+ 2 files changed, 32 insertions(+), 6 deletions(-)
+
+diff --git a/arch/um/include/asm/sections.h b/arch/um/include/asm/sections.h
+index a3c1fb6..96b550a 100644
+--- a/arch/um/include/asm/sections.h
++++ b/arch/um/include/asm/sections.h
+@@ -7,4 +7,6 @@
+ extern char __binary_start[];
+ extern char __syscall_stub_start[], __syscall_stub_end[];
++extern char __start_BTF[], __stop_BTF[];
++extern char __start_BTF_inline[], __stop_BTF_inline[];
+ 
+ #endif
+diff --git a/arch/um/kernel/physmem.c b/arch/um/kernel/physmem.c
+index ae9b8f3..2e9dd7e 100644
+--- a/arch/um/kernel/physmem.c
++++ b/arch/um/kernel/physmem.c
+@@ -41,4 +41,27 @@ void map_memory(unsigned long virt, unsigned long phys, unsigned long len,
+ }
+ 
++/*
++ * Image pages precede the file-backed part of guest RAM. A guest mapping
++ * of their PFNs reads the file, not the executable mapped by the host.
++ * Copy only the ranges that must also be visible through those mappings.
++ */
++static void __init copy_to_physmem(const char *src, unsigned long len)
++{
++	while (len) {
++		int count = min_t(unsigned long, len, INT_MAX);
++		int n = os_pwrite_file(physmem_fd, src, count, __pa(src));
++
++		if (n == -EINTR)
++			continue;
++		if (n <= 0) {
++			os_warn("Cannot populate guest RAM at offset %#lx: %d\n",
++				__pa(src), n ?: -EIO);
++			exit(1);
++		}
++		src += n;
++		len -= n;
++	}
++}
++
+ /**
+  * setup_physmem() - Setup physical memory for UML
+@@ -84,10 +107,11 @@ void __init setup_physmem(unsigned long start, unsigned long reserve_end,
+ 	}
+ 
+-	/*
+-	 * Special kludge - This page will be mapped in to userspace processes
+-	 * from physmem_fd, so it needs to be written out there.
+-	 */
+-	os_seek_file(physmem_fd, __pa(__syscall_stub_start));
+-	os_write_file(physmem_fd, __syscall_stub_start, PAGE_SIZE);
++	copy_to_physmem(__syscall_stub_start, PAGE_SIZE);
++
++	/* sysfs maps the built-in BTF sections by their image PFNs. */
++	if (IS_ENABLED(CONFIG_DEBUG_INFO_BTF))
++		copy_to_physmem(__start_BTF, __stop_BTF - __start_BTF);
++	if (IS_BUILTIN(CONFIG_DEBUG_INFO_BTF_INLINE))
++		copy_to_physmem(__start_BTF_inline, __stop_BTF_inline - __start_BTF_inline);
+ 
+ 	memblock_add(__pa(start), len);

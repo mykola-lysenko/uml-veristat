@@ -9,15 +9,18 @@ The kernel, pahole, and LLVM advances are separate validated changes.
 The current [bpf-next pin](../bpf-next-commit) is `204d9a620`.
 The tree reports Linux 7.4.0 during the 7.5 merge window.
 [CURRENT](../reports/selftests-baseline/CURRENT) selects the
-[December measurement](../reports/selftests-baseline/2026-12-25-204d9a620-fixtures-gate.md)
-with **782 OK / 45 FAIL / 72 SKIP / 0 NORESULT**. The
+[December measurement](../reports/selftests-baseline/2026-12-25-204d9a620-correctness-gate.md)
+with **787 OK / 40 FAIL / 72 SKIP / 0 NORESULT**. The most recent
+kernel fixes recovered five tests and 32 named subtests. The
 [fixture comparison](../reports/runtime-fixtures/2026-12-25.md) explains
 how 20 failures and one skip became passes. The
 [cross-pin review](../reports/bpf-next-2026-12-25.md) covers runtime
 changes, standalone verdicts and the 30 patches in the kernel port.
 [Patch 0033](../patches/bpf-selftests-uml/0033-selftests-bpf-allow-RCU-progress-in-exit_creds-on-one-CPU.patch)
-brings the stack to 31 by spacing single-CPU retries in the
-`exit_creds` selftest.
+added spacing between single-CPU retries in the `exit_creds` selftest.
+The [kernel correctness changes](../reports/kernel-correctness/2026-12-25.md)
+bring the stack to 36 patches. They cover per-CPU mappings, BTF in
+sysfs, CPU ID inlining, arena capacity and sparse mapping teardown.
 
 ## December toolchain
 
@@ -88,8 +91,9 @@ preserve these separate transitions.
 - Kprobes, uprobes, hardware perf, general stack unwinding, and private
   BPF stacks remain limited or unavailable. For a single guest CPU, the
   JIT can add the fixed CPU 0 offset when it fits a signed displacement.
-  Other guests use helper calls. BPF streams use a frame-pointer walk
-  bounded by the current task stack.
+  This also enables the inlined CPU ID load. Other guests use the CPU ID
+  helper, and current-task helpers keep their calls on all UML guests.
+  BPF streams use a frame-pointer walk bounded by the current task stack.
 - `uprobe_multi_test` is excluded by the runner's existing hang denylist.
   `timer_mim` is the sole flaky-listed test. Passing the gate means no
   regression against the supported baseline, not that the suite is all green.
@@ -133,9 +137,9 @@ merged before the December kernel port.
    upstream. Recheck cpumask single-CPU handling (`0026`) and UML nofault
    checking (`0025`) against current sources. The upstream build now
    covers the skeleton and signing dependencies from `0023/0024`.
-2. Classify the remaining failures by failing subtest and observed cause.
-   Prioritize correctness bugs and small environment fixes; track larger
-   architecture capabilities separately.
+2. Classify the remaining failures by subtest and observed cause. Check
+   deferred arena free timing separately on multi-CPU guests. The
+   default single-CPU gate skips that test.
 3. Refresh code coverage with the current test set and standalone suites,
    then choose the next demonstrated test gap.
 4. Revisit JIT patch splitting after the small fixes are ready. Broad

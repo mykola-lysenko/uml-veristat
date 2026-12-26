@@ -1,0 +1,42 @@
+From e29dca184ca75990991094c7f273c3e930813b11 Mon Sep 17 00:00:00 2001
+From: uml-veristat build <uml-veristat@build>
+Date: Fri, 25 Dec 2026 16:59:07 -0700
+Subject: [PATCH] um: avoid redundant host unmaps for empty kernel PTEs
+
+Tearing down a sparse vmalloc reservation clears PTEs even for
+holes. Each pte_clear() sets _PAGE_NEEDSYNC and UML later issues a
+host munmap per page under the TLB locks. An empty BPF arena spans
+more than a million such slots. This can delay a runnable test for
+seconds on a single-CPU guest.
+
+An all-zero PTE in init_mm has neither a mapping nor a pending
+synchronization. Leave it alone. Check the raw value since pte_none()
+also accepts entries marked _PAGE_NEEDSYNC. Keep the existing clear
+for every nonzero entry and for all user page tables.
+
+Signed-off-by: uml-veristat build <uml-veristat@build>
+---
+ arch/um/include/asm/pgtable.h | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/arch/um/include/asm/pgtable.h b/arch/um/include/asm/pgtable.h
+index a1b469d..0181850 100644
+--- a/arch/um/include/asm/pgtable.h
++++ b/arch/um/include/asm/pgtable.h
+@@ -91,5 +91,15 @@ extern pgd_t swapper_pg_dir[PTRS_PER_PGD];
+  */
+ 
+-#define pte_clear(mm, addr, xp) pte_set_val(*(xp), (phys_t) 0, __pgprot(_PAGE_NEEDSYNC))
++static inline void pte_clear(struct mm_struct *mm, unsigned long addr, pte_t *ptep)
++{
++	/*
++	 * Sparse vmalloc teardown also clears holes. An all-zero kernel
++	 * PTE has no host mapping or pending sync. Marking it for sync
++	 * would issue one redundant munmap per page under the TLB lock.
++	 */
++	if (mm == &init_mm && !pte_val(*ptep))
++		return;
++	pte_set_val(*ptep, (phys_t)0, __pgprot(_PAGE_NEEDSYNC));
++}
+ 
+ #define pmd_none(x)	(!((unsigned long)pmd_val(x) & ~_PAGE_NEEDSYNC))
