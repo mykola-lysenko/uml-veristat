@@ -10,8 +10,10 @@ The [project status and roadmap](docs/project-status.md) records the kernel
 pin, validation evidence, supported capabilities, and next work.
 The December kernel pin [`204d9a620`](bpf-next-commit) reports Linux
 7.4.0 and includes changes from the 7.5 merge window. The
-[runtime baseline](reports/selftests-baseline/2026-12-25-204d9a620-fixtures-gate.md)
-records **782 OK / 45 FAIL / 72 SKIP / 0 NORESULT**. The
+[runtime baseline](reports/selftests-baseline/2026-12-25-204d9a620-correctness-gate.md)
+records **787 OK / 40 FAIL / 72 SKIP / 0 NORESULT**. The
+[kernel fixes](reports/kernel-correctness/2026-12-25.md) recovered five
+tests and 32 named subtests while preserving every prior pass. The
 [fixture comparison](reports/runtime-fixtures/2026-12-25.md) explains
 how 20 failures and one skip became passes. The
 [kernel comparison](reports/bpf-next-2026-12-25.md) explains changes in
@@ -136,11 +138,11 @@ fixtures.
 
 ## Kernel Patches
 
-`build.sh` applies 31 patches in the following order.
+`build.sh` applies 36 patches in the following order.
 
 | Folder | Patches | Purpose |
 |--------|---------|---------|
-| [`patches/uml-veristat/`](patches/uml-veristat/) | 10 | UML kernel, JIT, tracing, irq_work, and nofault support |
+| [`patches/uml-veristat/`](patches/uml-veristat/) | 15 | UML memory management, BPF arenas, BTF, JIT, tracing, irq_work and nofault support |
 | [`patches/bpf-selftests-uml/`](patches/bpf-selftests-uml/) | 18 | Runtime support, libbpf compatibility, cpumask, arena, timer and task storage selftests |
 | [`patches/test-coverage/`](patches/test-coverage/) | 3 | Program-iterator coverage, build dependency fixes, and optional gcov instrumentation |
 
